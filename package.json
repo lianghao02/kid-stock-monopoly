@@ -1,0 +1,22 @@
+{
+  "name": "kid-stock-monopoly",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "兒童股市大富翁：iPad 橫向 Q 版離線親子理財沙盒 PWA",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:sim": "vitest run tests/sim"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.2",
+    "vite-plugin-pwa": "^0.21.2",
+    "vitest": "^3.1.0"
+  }
+}

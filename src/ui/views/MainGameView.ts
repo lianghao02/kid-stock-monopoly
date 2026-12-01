@@ -1,0 +1,344 @@
+/** 同桌席次、動物電視台與五張公司卡。 */
+
+import { GAME_CONFIG, STOCK_ORDER, getNextDividendDay, isDividendDay } from '../../core/config.ts';
+import type { GameState, PlayerState, SessionPeriod, StockDefinition, StockId } from '../../core/types.ts';
+import {
+  SEAT_COLORS,
+  escapeHtml,
+  getPeriodMeta,
+  getWeatherMeta,
+  renderAvatarSvg,
+  renderBookSvg,
+  renderPeriodIcon,
+  renderSoundSvg,
+  renderStarsHtml,
+  renderStockIconSvg,
+  renderPriceChange,
+  renderUiIcon,
+  renderWeatherSvg,
+} from '../icons.ts';
+import { renderNewsTerminalHtml } from '../newsTerminal.ts';
+
+export interface MainGameViewProps {
+  readonly state: GameState;
+  readonly stockDefs: Readonly<Record<StockId, StockDefinition>>;
+  readonly muted: boolean;
+  readonly stockFeedback: StockFeedback | null;
+  readonly onEndTurn: () => void;
+  readonly onSelectStock: (stockId: StockId) => void;
+  readonly onToggleMute: () => void;
+  readonly onOpenRules: () => void;
+}
+
+export interface StockFeedback {
+  readonly stockId: StockId;
+  readonly text: string;
+  readonly tone: 'trade' | 'rise' | 'fall';
+}
+
+function computeTotalAssets(player: PlayerState, state: GameState): number {
+  let stockValue = 0;
+  for (const id of STOCK_ORDER) {
+    stockValue += player.holdings[id] * state.stocks[id].price;
+  }
+  return player.cash + stockValue;
+}
+
+function computeReturnRatePct(totalAssets: number): number {
+  const raw = ((totalAssets - GAME_CONFIG.initialCash) / GAME_CONFIG.initialCash) * 100;
+  return Math.round(raw * 10) / 10;
+}
+
+function formatReturnRate(pct: number): string {
+  if (pct > 0) return `▲ +${pct.toFixed(1)}%`;
+  if (pct < 0) return `▼ ${pct.toFixed(1)}%`;
+  return '▬ 0.0%';
+}
+
+export class MainGameView {
+  private readonly root: HTMLElement;
+  private props: MainGameViewProps;
+  private reviewedPeriod: SessionPeriod | null = null;
+  private readonly handleClickBound: (ev: Event) => void;
+
+  constructor(container: HTMLElement, props: MainGameViewProps) {
+    this.root = container;
+    this.props = props;
+    this.handleClickBound = (ev) => this.handleClick(ev);
+    this.root.addEventListener('click', this.handleClickBound);
+    this.render();
+  }
+
+  public update(nextProps: MainGameViewProps): void {
+    const before = this.props.state;
+    const after = nextProps.state;
+    if (
+      before.day !== after.day ||
+      before.period !== after.period ||
+      before.activePlayerIndex !== after.activePlayerIndex ||
+      after.phase !== 'PLAYER_TRADING'
+    ) {
+      this.reviewedPeriod = null;
+    }
+    this.props = nextProps;
+    this.render();
+  }
+
+  public destroy(): void {
+    this.root.removeEventListener('click', this.handleClickBound);
+  }
+
+  private isBoardInteractiveLocked(): boolean {
+    const phase = this.props.state.phase;
+    return (
+      phase === 'OPEN_NEWS' ||
+      phase === 'MIDDAY_NEWS' ||
+      phase === 'CLOSE_SETTLE' ||
+      phase === 'BOT_TRADING' ||
+      phase === 'HANDOFF_MASK'
+    );
+  }
+
+  private handleClick(ev: Event): void {
+    const target = ev.target;
+    if (!(target instanceof Element)) return;
+    const btn = target.closest<HTMLElement>('[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+
+    if (action === 'toggle-mute') {
+      this.props.onToggleMute();
+      return;
+    }
+    if (action === 'open-rules') {
+      this.props.onOpenRules();
+      return;
+    }
+
+    if (this.isBoardInteractiveLocked()) return;
+
+    if (action === 'review-news') {
+      const period = btn.dataset.period;
+      if (period === 'OPEN' || (period === 'MIDDAY' && this.props.state.currentMidday)) {
+        this.reviewedPeriod = period;
+        this.render();
+        this.root.querySelector<HTMLButtonElement>(`[data-action="review-news"][data-period="${period}"]`)?.focus();
+      }
+      return;
+    }
+
+    if (action === 'end-turn') {
+      this.props.onEndTurn();
+      return;
+    }
+    if (action === 'select-stock') {
+      const stockId = btn.dataset.stockId as StockId | undefined;
+      if (stockId && STOCK_ORDER.includes(stockId)) {
+        this.props.onSelectStock(stockId);
+      }
+    }
+  }
+
+  private renderTopHud(activePlayer: PlayerState): string {
+    const { state, muted } = this.props;
+    const periodMeta = getPeriodMeta(state.period);
+    const isYellow = activePlayer.cash < GAME_CONFIG.cashYellowThreshold;
+    const totalAssets = computeTotalAssets(activePlayer, state);
+    const returnPct = computeReturnRatePct(totalAssets);
+    const returnCls =
+      returnPct > 0
+        ? 'hud-return-pill--up'
+        : returnPct < 0
+          ? 'hud-return-pill--down'
+          : 'hud-return-pill--flat';
+
+    const nextDivDay = getNextDividendDay(state.day + (state.period === 'CLOSE' ? 1 : 0), state.maxDays);
+    const divLabel =
+      nextDivDay === state.day
+        ? '今天收盤'
+        : nextDivDay !== null
+          ? `第 ${nextDivDay} 天`
+          : '已發完';
+
+    const dayDots = Array.from({ length: state.maxDays }, (_, idx) => {
+      const d = idx + 1;
+      const isDiv = isDividendDay(d, state.maxDays);
+      const cls = [
+        'hud-day-dot',
+        d < state.day ? 'hud-day-dot--done' : '',
+        d === state.day ? 'hud-day-dot--current' : '',
+        isDiv ? 'hud-day-dot--dividend' : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      return `<span class="${cls}" title="第 ${d} 天${isDiv ? '（發股息日）' : ''}"></span>`;
+    }).join('');
+
+    return `<header class="top-hud" data-testid="top-hud">
+      <div class="hud-card hud-card--col" data-testid="hud-day-card">
+        <div class="hud-day-row">
+          <span class="hud-day-title tabular-nums">第 ${state.day}/${state.maxDays} 天</span>
+          <span class="hud-period-pill" style="background:${periodMeta.color};" data-testid="hud-period-badge">
+            ${renderPeriodIcon(state.period, 15)} ${periodMeta.label}
+          </span>
+        </div>
+        <div class="hud-day-dots" aria-hidden="true">${dayDots}</div>
+      </div>
+
+      <div
+        class="hud-card hud-cash-card ${isYellow ? 'hud-cash-card--warn' : ''}"
+        data-testid="hud-cash-card"
+        data-yellow-warning="${isYellow ? 'true' : 'false'}"
+      >
+        <span class="hud-cash-card__pig" data-testid="cash-piggy">${renderUiIcon('piggy', 32)}</span>
+        <div class="hud-cash-card__value">
+          <span class="hud-label">手上現金</span>
+          <strong class="hud-money-value tabular-nums" data-testid="hud-cash-value">$${activePlayer.cash}</strong>
+        </div>
+        ${isYellow ? `<span class="hud-cash-sub hud-cash-sub--warn">${renderUiIcon('alert', 14)} 低於 $200</span>` : ''}
+      </div>
+
+      <div class="hud-card hud-card--col" data-testid="hud-assets-card">
+        <div class="hud-assets-row">
+          <span class="hud-label">總資產</span>
+          <span class="hud-return-pill tabular-nums ${returnCls}" data-testid="hud-return-rate">
+            ${formatReturnRate(returnPct)}
+          </span>
+        </div>
+        <div class="hud-money-value tabular-nums" data-testid="hud-assets-value">$${totalAssets}</div>
+      </div>
+
+      <div class="hud-card" data-testid="hud-tools-card">
+        <div class="hud-div-hint">
+          <span class="hud-label">發股息日</span>
+          <span class="hud-div-val">${divLabel}</span>
+        </div>
+        <div style="display:flex;gap:4px;flex-shrink:0;">
+          <button
+            type="button"
+            class="ksm-btn ksm-btn--icon"
+            data-action="toggle-mute"
+            data-testid="btn-toggle-mute"
+            aria-label="${muted ? '開啟音效' : '關閉音效'}"
+          >${renderSoundSvg(muted, 22)}</button>
+          <button
+            type="button"
+            class="ksm-btn ksm-btn--icon"
+            data-action="open-rules"
+            data-testid="btn-open-rules"
+            aria-label="規則與選單"
+          >${renderBookSvg(22)}</button>
+        </div>
+      </div>
+    </header>`;
+  }
+
+  private renderSeats(): string {
+    const { state } = this.props;
+    const { phase, activePlayerIndex, players, turnTransient } = state;
+    const hasTurn = phase === 'PLAYER_TRADING' || phase === 'BOT_TRADING' || phase === 'HANDOFF_MASK';
+    const speaker = phase === 'BOT_TRADING' ? players[activePlayerIndex] : undefined;
+    const bubble = speaker && turnTransient.botFlavorLine
+      ? `<div class="table-seats__speech" style="--speaker-axis:${(activePlayerIndex + 0.5) * 100 / players.length}%;">
+        <p class="table-seats__bubble" data-testid="bot-flavor-line" data-speaker-seat="${speaker.seatIndex}">${escapeHtml(turnTransient.botFlavorLine)}</p>
+      </div>`
+      : '';
+
+    return `<section class="table-seats" aria-label="遊戲桌的座位" data-testid="table-seats">
+      ${bubble}
+      <ul class="table-seats__list" style="--seat-count:${players.length};">
+        ${players.map((player, index) => {
+          const isActive = hasTurn && index === activePlayerIndex;
+          const seatColor = SEAT_COLORS[player.seatIndex];
+          const role = player.role === 'HUMAN' ? '真人' : '電腦';
+          const status = isActive
+            ? player.role === 'HUMAN' ? '輪到你' : '正在操作'
+            : role;
+          return `<li class="table-seat${isActive ? ' table-seat--active' : ''}" style="--seat-color:${seatColor.main};--seat-paper:${seatColor.soft};" data-testid="table-seat-${player.seatIndex}"${isActive ? ' aria-current="true"' : ''}>
+            <span class="table-seat__avatar">${renderAvatarSvg(player.avatarId, 37)}</span>
+            <strong class="table-seat__name">${escapeHtml(player.name)}</strong>
+            <span class="table-seat__status">${status}</span>
+          </li>`;
+        }).join('')}
+      </ul>
+    </section>`;
+  }
+
+  private renderStockCard(stockId: StockId, activePlayer: PlayerState): string {
+    const { state, stockDefs, stockFeedback } = this.props;
+    const def = stockDefs[stockId];
+    const rt = state.stocks[stockId];
+    const shares = activePlayer.holdings[stockId];
+    const weatherMeta = getWeatherMeta(rt.currentWeather);
+
+    const holdCls =
+      shares >= GAME_CONFIG.maxSharesPerStock
+        ? 'hold-pill--max'
+        : shares > 0
+          ? 'hold-pill--owned'
+          : 'hold-pill--empty';
+    const holdText =
+      shares >= GAME_CONFIG.maxSharesPerStock ? `已滿 ${shares} 張` : `持有 ${shares} 張`;
+
+    const canTrade =
+      state.phase === 'PLAYER_TRADING' &&
+      activePlayer.role === 'HUMAN' &&
+      (state.period === 'OPEN' || state.period === 'MIDDAY');
+    const feedback = stockFeedback?.stockId === stockId ? stockFeedback : null;
+
+    return `<button
+      type="button"
+      class="stock-card${feedback ? ` stock-card--${feedback.tone}` : ''}"
+      data-action="select-stock"
+      data-stock-id="${stockId}"
+      data-testid="stock-card-${stockId}"
+      ${canTrade ? '' : 'disabled'}
+    >
+      <div class="stock-card__id">
+        <div class="stock-card__icon">${renderStockIconSvg(stockId, 50)}</div>
+        <div class="stock-card__meta">
+          <div class="stock-card__name">${escapeHtml(def.name)}</div>
+          <div class="stock-card__stars">${renderStarsHtml(def.stars)}</div>
+        </div>
+      </div>
+
+      <div class="stock-card__price-col">
+        <div class="stock-card__price tabular-nums" data-testid="stock-price-${stockId}">$${rt.price}</div>
+        ${renderPriceChange(rt.dayDelta, stockId)}
+        <span class="stock-card__receipt">${feedback ? `<span class="stock-card__flash" data-testid="stock-flash-${stockId}">${escapeHtml(feedback.text)}</span>` : ''}</span>
+      </div>
+
+      <div class="stock-card__footer">
+        <span class="stock-card__weather stock-card__weather--${rt.currentWeather}">
+          ${renderWeatherSvg(rt.currentWeather, 16)} ${weatherMeta.label}
+        </span>
+        <span class="hold-pill tabular-nums ${holdCls}" data-testid="stock-hold-${stockId}">${holdText}</span>
+      </div>
+    </button>`;
+  }
+
+  private render(): void {
+    const { state, stockDefs } = this.props;
+    const activePlayer = state.players[state.activePlayerIndex] ?? state.players[0];
+    if (!activePlayer) return;
+
+    const locked = this.isBoardInteractiveLocked();
+
+    this.root.innerHTML = `<main class="page-shell trading-table" data-testid="main-game-view" data-period="${state.period}">
+      ${this.renderTopHud(activePlayer)}
+      ${this.renderSeats()}
+      <div class="main-stage" ${locked ? 'data-locked="true"' : ''}>
+        ${renderNewsTerminalHtml({ state, stockDefs, reviewedPeriod: this.reviewedPeriod })}
+        <section class="stocks-panel" data-testid="stocks-panel" aria-label="五張公司卡">
+          <div class="stocks-panel__header">
+            <h2 class="stocks-panel__title">${renderUiIcon('trend', 22)} 公司看板</h2>
+            <span class="stocks-panel__legend">${locked ? '今日漲跌' : '今日漲跌 · 點公司看走勢與買賣'}</span>
+          </div>
+          <div class="stocks-list">
+            ${STOCK_ORDER.map((id) => this.renderStockCard(id, activePlayer)).join('')}
+          </div>
+        </section>
+      </div>
+    </main>`;
+  }
+}

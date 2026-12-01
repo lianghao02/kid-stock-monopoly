@@ -1,0 +1,255 @@
+/** 港邊報社共用色票、字級與控制元件。 */
+
+:root {
+  --brand-deep: #243956;
+  --brand-action: #3B5375;
+  --gold-soft: #FAE6B7;
+  --type-label: 13px;
+  --type-detail: 15px;
+  --type-body: 17px;
+  --type-title-sm: clamp(17px, 2.7dvh, 21px);
+  --type-title: clamp(21px, 3.35dvh, 28px);
+  --type-number: clamp(24px, 4.15dvh, 34px);
+  /* 報紙紙本底色 */
+  --bg-canvas: #EEE7D3;
+  --bg-board: #E7EDF5;
+  --bg-surface: #FFFAEC;
+  --bg-surface-muted: #EDF0F5;
+  --bg-overlay: rgba(21, 33, 52, .70);
+  --bg-handoff: rgba(235, 240, 248, .97);
+
+  /* 墨水與圓角厚邊框 */
+  --ink-primary: #223249;
+  --ink-secondary: #394C66;
+  --ink-muted: #4F6076;
+  --border-thick: #74849A;
+  --border-soft: #BAC5D3;
+
+  /* 扁平幾何硬陰影 */
+  --shadow-hard: 0 4px 12px #24395626;
+  --shadow-hard-sm: 0 2px 4px #24395620;
+  --shadow-hard-pressed: 0 1px 2px #24395626;
+
+  /* 臺股紅漲綠跌（色弱友善雙重編碼＋WCAG AA 文字對比） */
+  --up-fill: #B33138;
+  --up-bg: #FCE1DF;
+  --up-border: #BC6268;
+  --up-text: #94252C;
+
+  --down-fill: #187449;
+  --down-bg: #DDF2E3;
+  --down-border: #4C8B63;
+  --down-text: #165B3A;
+
+  --flat-bg: #E8ECF1;
+  --flat-border: #9FAABC;
+  --flat-text: #42516A;
+
+  /* 現金黃燈警示與風險回饋 */
+  --warn-bg: #F7E8BA;
+  --warn-border: #AA7538;
+  --warn-text: #6B451C;
+
+  --danger-bg: #F6E0D6;
+  --danger-border: #B06956;
+  --danger-text: #823B2E;
+
+  --safe-bg: #E4EEF8;
+  --safe-border: #7B98B7;
+  --safe-text: #294B71;
+
+  --info-bg: #E8EDF6;
+  --info-border: #8094B2;
+  --info-text: #324D70;
+
+  /* 三時段識別色（開盤／盤中／收盤） */
+  --session-open: #855629;
+  --session-midday: #7A582D;
+  --session-close: #465A70;
+
+  /* 主行動鈕色（避開臺股綠跌以免混色） */
+  --cta-primary: #EDBC66;
+  --cta-primary-hover: #F7CA7D;
+  --cta-end: var(--brand-deep);
+  --cta-end-hover: var(--brand-action);
+  --cta-neutral: #FAF4E4;
+  --cta-disabled-bg: #EDEADB;
+  --cta-disabled-text: #596375;
+
+  /* 4 席玩家代表色 */
+  --p1-color: #E11D48;
+  --p1-soft: #FFE4E6;
+  --p2-color: #2563EB;
+  --p2-soft: #DBEAFE;
+  --p3-color: #7C3AED;
+  --p3-soft: #EDE9FE;
+  --p4-color: #0D9488;
+  --p4-soft: #CCFBF1;
+
+  /* 離線系統圓潤無襯線字型堆疊 */
+  --font-sans: ui-rounded, 'Hiragino Maru Gothic ProN', 'PingFang TC', 'Noto Sans TC',
+    'Microsoft JhengHei UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* 圓角與邊框 */
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 12px;
+  --radius-xl: 15px;
+  --radius-2xl: 18px;
+  --radius-pill: 999px;
+
+  --bw-card: 1px;
+  --bw-frame: 1px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.3;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 5px, #24395607 5px 6px),
+    radial-gradient(ellipse at 50% 0%, #F8EFD7 0%, transparent 70%),
+    var(--bg-canvas);
+}
+
+button,
+input {
+  font-family: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+input {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 通用立體按鈕（強制 >= 48×48px 觸控熱區） */
+.ksm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 8px 16px;
+  border: var(--bw-card) solid var(--border-thick);
+  border-radius: var(--radius-lg);
+  background: var(--cta-neutral);
+  color: var(--ink-primary);
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 1.15;
+  cursor: pointer;
+  box-shadow: var(--shadow-hard);
+  transition: transform 80ms ease, box-shadow 80ms ease, background-color 120ms ease;
+  white-space: nowrap;
+}
+
+.ksm-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: var(--shadow-hard-pressed);
+}
+
+:where(button, input):focus-visible {
+  outline: 3px solid #9A6326;
+  outline-offset: 2px;
+}
+
+.ksm-btn:disabled {
+  background: var(--cta-disabled-bg);
+  color: var(--cta-disabled-text);
+  border-color: var(--border-soft);
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 0.84;
+}
+
+.ksm-btn--primary {
+  background: var(--cta-primary);
+  color: var(--ink-primary);
+  border-color: #9A7331;
+}
+
+.ksm-btn--primary:hover:not(:disabled) {
+  background: var(--cta-primary-hover);
+}
+
+.ksm-btn--end {
+  background: var(--cta-end);
+  color: #FFFFFF;
+}
+
+.ksm-btn--end:hover:not(:disabled) {
+  background: var(--cta-end-hover);
+}
+
+.ksm-btn--danger {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border-color: var(--danger-border);
+}
+
+.ksm-btn--icon {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: var(--radius-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
