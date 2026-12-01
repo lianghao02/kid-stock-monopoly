@@ -309,7 +309,7 @@ function enterOpenNews(baseState: GameState, targetDay: number): TransitionResul
 
   return accept(nextState, [
     { type: 'CLOSE_TRADE_MODAL' },
-    { type: 'PLAY_SFX', sfx: 'NEWS' },
+    { type: 'PLAY_SFX', sfx: splitRes.splits.length > 0 ? 'SPLIT' : 'NEWS' },
     { type: 'PERSIST_STATE' },
   ]);
 }
@@ -405,7 +405,7 @@ function enterMiddayNews(baseState: GameState): TransitionResult {
 
   return accept(nextState, [
     { type: 'CLOSE_TRADE_MODAL' },
-    { type: 'PLAY_SFX', sfx: 'NEWS' },
+    { type: 'PLAY_SFX', sfx: splitRes.splits.length > 0 ? 'SPLIT' : 'NEWS' },
     { type: 'PERSIST_STATE' },
   ]);
 }
@@ -542,7 +542,13 @@ function enterCloseSettle(baseState: GameState): TransitionResult {
   };
 
   const sfx =
-    exDividends.length > 0 ? 'DIVIDEND' : netDelta >= 0 ? 'MARKET_UP' : 'MARKET_DOWN';
+    splitRes.splits.length > 0
+      ? 'SPLIT'
+      : exDividends.length > 0 || piggyInterests.some((p) => p.amount > 0)
+        ? 'DIVIDEND'
+        : netDelta >= 0
+          ? 'MARKET_UP'
+          : 'MARKET_DOWN';
 
   return accept(nextState, [
     { type: 'CLOSE_TRADE_MODAL' },
@@ -728,7 +734,11 @@ function routeToPlayerTurn(
     },
   };
 
-  return accept(nextState, [{ type: 'PERSIST_STATE' }]);
+  const effects: UiEffect[] = [{ type: 'PERSIST_STATE' }];
+  if (!needsHandoff && hasPendingLifeCardForPlayer(nextState, target.id)) {
+    effects.unshift({ type: 'PLAY_SFX', sfx: 'LIFE_CARD' });
+  }
+  return accept(nextState, effects);
 }
 
 function advanceAfterPlayerTurn(
@@ -920,7 +930,12 @@ function transitionInternal(
         phase: 'PLAYER_TRADING',
         actionSeq: state.actionSeq + 1,
       };
-      return accept(nextState, [{ type: 'PERSIST_STATE' }]);
+      const active = nextState.players[nextState.activePlayerIndex];
+      const effects: UiEffect[] = [{ type: 'PERSIST_STATE' }];
+      if (active && hasPendingLifeCardForPlayer(nextState, active.id)) {
+        effects.unshift({ type: 'PLAY_SFX', sfx: 'LIFE_CARD' });
+      }
+      return accept(nextState, effects);
     }
 
     case 'TRADE_COMMIT': {
@@ -1047,7 +1062,7 @@ function transitionInternal(
         applied.outcome.chosen === 'SHORTFALL'
           ? 'WARNING'
           : applied.outcome.chosen === 'BUY' || applied.outcome.chosen === 'COVERED'
-            ? 'SELL'
+            ? 'HAPPY'
             : 'CLICK';
       return accept(nextState, [
         { type: 'PLAY_SFX', sfx },

@@ -211,3 +211,58 @@ export function renderSoundSvg(muted: boolean, size = 24): string {
 export function renderBookSvg(size = 24): string {
   return renderUiIcon('book', size);
 }
+
+/** 背景音樂獨立開關圖示（音符開／關） */
+export function renderMusicSvg(bgmMuted: boolean, size = 22): string {
+  if (bgmMuted) {
+    return `<svg class="ui-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M3 3l18 18"/></svg>`;
+  }
+  return `<svg class="ui-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`;
+}
+
+/** 撲滿插圖（現金 < 200 自動切換瘦瘦冒汗撲滿） */
+export function renderPiggyArt(isLow: boolean, size = 36): string {
+  const file = isLow ? 'piggy-low' : 'piggy-bank';
+  return `<img class="game-art game-art--piggy" src="./art/${file}.webp" width="${size}" height="${size}" alt="" decoding="async" />`;
+}
+
+const LIFE_CARD_ART: Readonly<Record<string, string>> = {
+  LC_WANT_DINO: 'life-dino',
+  LC_WANT_PARK: 'life-park',
+  LC_WANT_SKATE: 'life-skate',
+  LC_NEED_BIKE: 'life-bike',
+  LC_NEED_BAG: 'life-bag',
+  LC_NEED_SHOE: 'life-shoe',
+};
+
+/** 6 張生活消費小卡插圖 */
+export function renderLifeCardArt(cardId: string, size = 84): string {
+  const file = LIFE_CARD_ART[cardId] ?? 'life-dino';
+  return `<img class="game-art game-art--life" src="./art/${file}.webp" width="${size}" height="${size}" alt="" decoding="async" />`;
+}
+
+/** 漲破 $250 拆股（1 張變 2 張）橫幅插圖 */
+export function renderStockSplitArt(width = 76, height = 48): string {
+  return `<img class="game-art game-art--split" src="./art/stock-split.webp" width="${width}" height="${height}" alt="" decoding="async" />`;
+}
+
+/** 結算頁快樂貼紙／預備金過關小徽章插圖 */
+export function renderBadgeArt(kind: 'happy' | 'shield', size = 20): string {
+  const file = kind === 'happy' ? 'badge-happy' : 'badge-shield';
+  return `<img class="game-art game-art--badge" src="./art/${file}.webp" width="${size}" height="${size}" alt="" decoding="async" />`;
+}
+
+const NEWS_CATEGORY_ART: Readonly<Record<EventCategory, string>> = {
+  INTERNATIONAL: 'news-international',
+  DISASTER: 'news-disaster',
+  MANMADE: 'news-manmade',
+  POLITICS: 'news-politics',
+  ECONOMY: 'news-economy',
+  CORPORATE: 'news-corporate',
+};
+
+/** 六大新聞分類頭版滿版插圖（148×74 緊湊呈現不撐破 1024×680） */
+export function renderNewsCategoryArt(category: EventCategory): string {
+  const file = NEWS_CATEGORY_ART[category];
+  return `<img class="game-art game-art--news-banner" src="./art/${file}.webp" width="148" height="74" alt="" decoding="async" />`;
+}

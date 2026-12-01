@@ -569,7 +569,11 @@ describe('Gate C-3：強關防刷新聞改單、Hydrator 冪等與 v4 存檔隔�
     // 預設閱讀模式必為 MANUAL，且可持久化為 AUTO
     expect(loadUserPreferences(storage).readingMode).toBe('MANUAL');
     saveUserPreferences({ muted: true, readingMode: 'AUTO' }, storage);
-    expect(loadUserPreferences(storage)).toEqual({ muted: true, readingMode: 'AUTO' });
+    expect(loadUserPreferences(storage)).toEqual({
+      muted: true,
+      bgmMuted: false,
+      readingMode: 'AUTO',
+    });
 
     // 1. SETUP 不落盤
     const setup = createSetupState(1);

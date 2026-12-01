@@ -460,6 +460,9 @@ export type SfxEvent =
   | 'MARKET_UP'
   | 'MARKET_DOWN'
   | 'DIVIDEND'
+  | 'SPLIT'
+  | 'LIFE_CARD'
+  | 'HAPPY'
   | 'WARNING'
   | 'VICTORY';
 
@@ -503,6 +506,8 @@ export interface PersistedEnvelope {
 
 export interface UserPreferences {
   readonly muted: boolean;
+  /** 獨立背景音樂靜音開關（選填以相容既有 prefs:v3，預設 false 開啟） */
+  readonly bgmMuted?: boolean;
   /** 閱讀翻頁模式：預設 MANUAL（手動確認），可切換 AUTO（自動倒數） */
   readonly readingMode: ReadingMode;
   readonly lastSeats?: readonly SeatConfig[];

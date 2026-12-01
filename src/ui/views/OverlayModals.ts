@@ -27,6 +27,11 @@ import {
   getWeatherMeta,
   renderAvatarSvg,
   renderCategoryIcon,
+  renderLifeCardArt,
+  renderMusicSvg,
+  renderNewsCategoryArt,
+  renderPiggyArt,
+  renderStockSplitArt,
   renderUiIcon,
   renderRotateTabletSvg,
   renderSoundSvg,
@@ -40,6 +45,7 @@ export interface OverlayModalsProps {
   readonly stockDefs: Readonly<Record<StockId, StockDefinition>>;
   readonly rulesOpen: boolean;
   readonly muted: boolean;
+  readonly bgmMuted: boolean;
   readonly readingMode: ReadingMode;
   readonly onConfirmOpenNews: () => void;
   readonly onDismissHandoff: () => void;
@@ -48,6 +54,7 @@ export interface OverlayModalsProps {
   readonly onResolveLifeCard: (choice: 'BUY' | 'SKIP' | 'ACKNOWLEDGE') => void;
   readonly onCloseRules: () => void;
   readonly onToggleMute: () => void;
+  readonly onToggleBgm: () => void;
   readonly onToggleReadingMode: () => void;
   readonly onResetToSetup: () => void;
 }
@@ -171,6 +178,10 @@ export class OverlayModals {
     }
     if (action === 'toggle-mute') {
       this.props.onToggleMute();
+      return;
+    }
+    if (action === 'toggle-bgm') {
+      this.props.onToggleBgm();
       return;
     }
     if (action === 'toggle-reading-mode') {
@@ -327,10 +338,13 @@ export class OverlayModals {
             </h2>
           </div>
           <div class="modal-body">
-            <h3 class="phase-story-title">${escapeHtml(ev?.headline ?? '今日開市')}</h3>
-            <p class="phase-story-summary">${escapeHtml(
-              ev?.summary ?? '',
-            )}</p>
+            <div class="news-story-hero">
+              <div class="news-story-hero__text">
+                <h3 class="phase-story-title">${escapeHtml(ev?.headline ?? '今日開市')}</h3>
+                <p class="phase-story-summary">${escapeHtml(ev?.summary ?? '')}</p>
+              </div>
+              <div class="news-story-hero__art" data-testid="open-news-art">${renderNewsCategoryArt(category)}</div>
+            </div>
             ${this.renderStockSplitBannerHtml()}
             <div class="phase-overlay-list">${this.renderSessionJumpRows()}</div>
             <div class="market-flavor-line" data-testid="market-flavor-line">${renderUiIcon('chat', 17)} <strong>${escapeHtml(anchorName)}</strong>：${escapeHtml(flavorLine)}</div>
@@ -424,9 +438,9 @@ export class OverlayModals {
       const piggyInterests = turnTransient.lastPiggyInterests ?? [];
       const piggyLine =
         piggyInterests.length > 0
-          ? `<div class="dividend-detail" data-testid="close-piggy-interest-line"><strong>撲滿存錢利息：</strong>${piggyInterests
+          ? `<div class="dividend-detail piggy-interest-row" data-testid="close-piggy-interest-line">${renderPiggyArt(false, 22)}<span><strong>撲滿存錢利息：</strong>${piggyInterests
               .map((p) => `${escapeHtml(this.findPlayer(p.playerId)?.name ?? p.playerId)} +$${p.amount}`)
-              .join(' ｜ ')}（滿 $200 領 $10、滿 $600 領 $20）</div>`
+              .join(' ｜ ')}（滿 $200 領 $10、滿 $600 領 $20）</span></div>`
           : '';
       const dividendBlock =
         exDividends.length > 0 || piggyInterests.length > 0
@@ -486,7 +500,7 @@ export class OverlayModals {
         return `${name} 1 張變 2 張（$${s.priceBeforeSplit}→$${s.priceAfterSplit}）`;
       })
       .join('、');
-    return `<div class="cushion-status cushion-status--info" style="border:2px solid var(--info-border);font-weight:800;" data-testid="stock-split-banner">🎉 公司大成長拆股！${escapeHtml(desc)}，持股張數翻倍！</div>`;
+    return `<div class="cushion-status cushion-status--info stock-split-row" style="border:2px solid var(--info-border);font-weight:800;" data-testid="stock-split-banner">${renderStockSplitArt(68, 42)}<span>公司大成長拆股！${escapeHtml(desc)}，持股張數翻倍！</span></div>`;
   }
 
   private renderLifeCardModalHtml(): string {
@@ -554,8 +568,13 @@ export class OverlayModals {
           </h2>
         </div>
         <div class="modal-body">
-          <h3 class="phase-story-title">${escapeHtml(card.title)}</h3>
-          <p class="phase-story-summary">${escapeHtml(card.description)}</p>
+          <div class="life-card-hero">
+            <div class="life-card-hero__art" data-testid="life-card-art">${renderLifeCardArt(card.id, 86)}</div>
+            <div class="life-card-hero__text">
+              <h3 class="phase-story-title">${escapeHtml(card.title)}</h3>
+              <p class="phase-story-summary">${escapeHtml(card.description)}</p>
+            </div>
+          </div>
           <div class="cushion-status ${isWant || canAfford ? 'cushion-status--safe' : 'cushion-status--warn'}" style="border:2px solid ${isWant || canAfford ? 'var(--safe-border)' : 'var(--warn-border)'};font-weight:800;">
             ${escapeHtml(statusHint)}
           </div>
@@ -574,7 +593,7 @@ export class OverlayModals {
 
   private renderRulesModalHtml(): string {
     if (!this.props.rulesOpen) return '';
-    const { muted, state } = this.props;
+    const { muted, bgmMuted, state } = this.props;
 
     const categoryChips = ALL_CATEGORIES.map((cat) => {
       const meta = EVENT_CATEGORY_META[cat];
@@ -632,6 +651,10 @@ export class OverlayModals {
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <button type="button" class="ksm-btn" data-action="toggle-reading-mode" data-testid="btn-rules-reading-mode">
               <span>${renderUiIcon(this.props.readingMode === 'MANUAL' ? 'book' : 'bolt', 16)} ${this.props.readingMode === 'MANUAL' ? '翻頁：手動' : '翻頁：自動'}</span>
+            </button>
+            <button type="button" class="ksm-btn" data-action="toggle-bgm" data-testid="btn-rules-bgm">
+              ${renderMusicSvg(bgmMuted, 19)}
+              <span>${bgmMuted ? '音樂：已關閉' : '音樂：已開啟'}</span>
             </button>
             <button type="button" class="ksm-btn" data-action="toggle-mute" data-testid="btn-rules-mute">
               ${renderSoundSvg(muted, 20)}

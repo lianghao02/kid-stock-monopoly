@@ -117,7 +117,7 @@ export class AppController {
 
     // 1. 載入使用者偏好與殘局，必要時遷移 v3。
     const prefs = loadUserPreferences();
-    this.audio = new GameAudioEngine(prefs.muted);
+    this.audio = new GameAudioEngine(prefs.muted, prefs.bgmMuted ?? false);
     this.readingMode = prefs.readingMode;
     this.lastSeats =
       prefs.lastSeats && prefs.lastSeats.length === 4 ? prefs.lastSeats : DEFAULT_SEATS;
@@ -205,6 +205,7 @@ export class AppController {
     this.destroyActiveScreen();
     this.tradeModal.destroy();
     this.overlayModals.destroy();
+    this.audio.dispose();
     this.cleanupPwa?.();
     this.cleanupPwa = null;
   }
@@ -415,6 +416,7 @@ export class AppController {
     this.lastSeats = seats.map((s) => ({ ...s }));
     saveUserPreferences({
       muted: this.audio.isMuted(),
+      bgmMuted: this.audio.isBgmMuted(),
       readingMode: this.readingMode,
       lastSeats: this.lastSeats,
     });
@@ -469,6 +471,7 @@ export class AppController {
     const muted = this.audio.toggleMuted();
     saveUserPreferences({
       muted,
+      bgmMuted: this.audio.isBgmMuted(),
       readingMode: this.readingMode,
       lastSeats: this.lastSeats,
     });
@@ -478,11 +481,25 @@ export class AppController {
     this.renderAll();
   }
 
+  private handleToggleBgm(): void {
+    this.audio.unlock();
+    const bgmMuted = this.audio.toggleBgmMuted();
+    saveUserPreferences({
+      muted: this.audio.isMuted(),
+      bgmMuted,
+      readingMode: this.readingMode,
+      lastSeats: this.lastSeats,
+    });
+    this.audio.play('CLICK');
+    this.renderAll();
+  }
+
   private handleToggleReadingMode(): void {
     this.audio.unlock();
     this.readingMode = this.readingMode === 'MANUAL' ? 'AUTO' : 'MANUAL';
     saveUserPreferences({
       muted: this.audio.isMuted(),
+      bgmMuted: this.audio.isBgmMuted(),
       readingMode: this.readingMode,
       lastSeats: this.lastSeats,
     });
@@ -582,6 +599,7 @@ export class AppController {
       stockDefs: STOCK_DEFINITIONS,
       rulesOpen: this.rulesOpen,
       muted: this.audio.isMuted(),
+      bgmMuted: this.audio.isBgmMuted(),
       readingMode: this.readingMode,
       onConfirmOpenNews: () => {
         this.dispatch({ type: 'CONFIRM_OPEN_NEWS', expectedSeq: this.state.actionSeq });
@@ -604,6 +622,7 @@ export class AppController {
       },
       onCloseRules: () => this.handleCloseRules(),
       onToggleMute: () => this.handleToggleMute(),
+      onToggleBgm: () => this.handleToggleBgm(),
       onToggleReadingMode: () => this.handleToggleReadingMode(),
       onResetToSetup: () => this.handleResetToSetup(),
     };
@@ -644,12 +663,14 @@ export class AppController {
         initialSeats: this.lastSeats,
         savedSummary: this.getSavedSummary(),
         muted: this.audio.isMuted(),
+        bgmMuted: this.audio.isBgmMuted(),
         readingMode: this.readingMode,
         offlineReady: this.offlineReady,
         onStartGame: (seats: readonly SeatConfig[], maxDays: GameLength) => this.handleStartGame(seats, maxDays),
         onResumeGame: () => this.handleResumeGame(),
         onClearSave: () => this.handleClearSave(),
         onToggleMute: () => this.handleToggleMute(),
+        onToggleBgm: () => this.handleToggleBgm(),
         onToggleReadingMode: () => this.handleToggleReadingMode(),
         onOpenRules: () => this.handleOpenRules(),
       };
@@ -679,12 +700,14 @@ export class AppController {
       state: this.state,
       stockDefs: STOCK_DEFINITIONS,
       muted: this.audio.isMuted(),
+      bgmMuted: this.audio.isBgmMuted(),
       stockFeedback: this.stockFeedback,
       onEndTurn: () => {
         this.dispatch({ type: 'END_PLAYER_TURN', expectedSeq: this.state.actionSeq });
       },
       onSelectStock: (stockId: StockId) => this.handleSelectStock(stockId),
       onToggleMute: () => this.handleToggleMute(),
+      onToggleBgm: () => this.handleToggleBgm(),
       onOpenRules: () => this.handleOpenRules(),
     };
 

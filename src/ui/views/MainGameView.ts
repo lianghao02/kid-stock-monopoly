@@ -9,7 +9,9 @@ import {
   getWeatherMeta,
   renderAvatarSvg,
   renderBookSvg,
+  renderMusicSvg,
   renderPeriodIcon,
+  renderPiggyArt,
   renderSoundSvg,
   renderStarsHtml,
   renderStockIconSvg,
@@ -23,10 +25,12 @@ export interface MainGameViewProps {
   readonly state: GameState;
   readonly stockDefs: Readonly<Record<StockId, StockDefinition>>;
   readonly muted: boolean;
+  readonly bgmMuted: boolean;
   readonly stockFeedback: StockFeedback | null;
   readonly onEndTurn: () => void;
   readonly onSelectStock: (stockId: StockId) => void;
   readonly onToggleMute: () => void;
+  readonly onToggleBgm: () => void;
   readonly onOpenRules: () => void;
 }
 
@@ -110,6 +114,10 @@ export class MainGameView {
       this.props.onToggleMute();
       return;
     }
+    if (action === 'toggle-bgm') {
+      this.props.onToggleBgm();
+      return;
+    }
     if (action === 'open-rules') {
       this.props.onOpenRules();
       return;
@@ -140,7 +148,7 @@ export class MainGameView {
   }
 
   private renderTopHud(activePlayer: PlayerState): string {
-    const { state, muted } = this.props;
+    const { state, muted, bgmMuted } = this.props;
     const periodMeta = getPeriodMeta(state.period);
     const isYellow = activePlayer.cash < GAME_CONFIG.cashYellowThreshold;
     const totalAssets = computeTotalAssets(activePlayer, state);
@@ -190,7 +198,7 @@ export class MainGameView {
         data-testid="hud-cash-card"
         data-yellow-warning="${isYellow ? 'true' : 'false'}"
       >
-        <span class="hud-cash-card__pig" data-testid="cash-piggy">${renderUiIcon('piggy', 32)}</span>
+        <span class="hud-cash-card__pig" data-testid="cash-piggy" data-piggy-state="${isYellow ? 'low' : 'ok'}">${renderPiggyArt(isYellow, 36)}</span>
         <div class="hud-cash-card__value">
           <span class="hud-label">手上現金</span>
           <strong class="hud-money-value tabular-nums" data-testid="hud-cash-value">$${activePlayer.cash}</strong>
@@ -217,9 +225,18 @@ export class MainGameView {
           <button
             type="button"
             class="ksm-btn ksm-btn--icon"
+            data-action="toggle-bgm"
+            data-testid="btn-toggle-bgm"
+            aria-label="${bgmMuted ? '開啟背景音樂' : '關閉背景音樂'}"
+            title="${bgmMuted ? '背景音樂：已關閉' : '背景音樂：已開啟'}"
+          >${renderMusicSvg(bgmMuted, 22)}</button>
+          <button
+            type="button"
+            class="ksm-btn ksm-btn--icon"
             data-action="toggle-mute"
             data-testid="btn-toggle-mute"
             aria-label="${muted ? '開啟音效' : '關閉音效'}"
+            title="${muted ? '音效：已關閉' : '音效：已開啟'}"
           >${renderSoundSvg(muted, 22)}</button>
           <button
             type="button"

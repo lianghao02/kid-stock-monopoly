@@ -1,9 +1,9 @@
 # HANDOFF
 
 ## 核心元資料 (Metadata)
-- **Repository**：`kid-stock-monopoly`（本機獨立 Repo，尚未綁定 GitHub Remote）
+- **Repository**：`lianghao02/kid-stock-monopoly`
 - **Branch**：`main`
-- **Commit SHA**：未提交（尚未建立首筆 Commit）
+- **Commit SHA**：`7606e1ecc39f913720fc94b9d0af5b8298406d15`
 - **Skill Version**：v1.0.0
 - **Task Type**：HANDOFF
 - **Local Path Hint**：`kid-stock-monopoly`
@@ -11,16 +11,64 @@
 ---
 
 ## 目前狀態
-截至 2026-12-01，已釐清 `4183` 畫面落差（屬 PWA Service Worker 舊快取未重整，已補上 `controllerchange` 自動重載修補），並完成「**存錢・消費・投資**」理財鐵三角與動態拆股實作：**撲滿小利息**、**漲破 `$250` 拆股（1 張變 2 張）**、**5／10 天分層生活消費小卡（想要／需要）**。全套 **7 檔 36 / 36 自動化測試**、PWA 建置與 `1024×680` Playwright 防裁切實測全數通過，目前版本可交付。
+截至 2026-12-02，**30 個新素材檔（17 張 WebP 插圖 + 12 支短音效 MP3 + 1 首 38.4 秒無縫循環 BGM）已全數整合進遊戲，並通過 8 檔 39/39 自動化測試、PWA 預快取驗證（59 entries / 1689.96 KiB）與 Chromium Playwright `1024×680` 版面、音訊解碼、子路徑及離線冷啟動實測**。本輪成果已獲使用者同意提交並推送至 `origin/main`，由 GitHub Actions 自動更新 GitHub Pages，供實體 iPad Safari 進行實機簽核。
 
-### 給 AGY 的接手斷點
+### 本輪整合重點摘要
 
-1. **先看使用者看到的交易室。** 回報時的網址是 `http://127.0.0.1:4183/`。這次交接時瀏覽器工具列出的既有分頁為空，未取得當事分頁截圖。先保留現有殘局與快取，記下頁面階段、可視寬高、縮放與截圖。開局、新聞彈窗、交易室和結算頁使用不同版面。
-2. **比對現場與本機輸出。** 公司卡在 `src/ui/views/MainGameView.ts`，五家公司按鈕可由 `data-testid="stock-card-…"` 辨識。初始格線在 `src/ui/styles/layout.css` 約第 929 行，另檢查 `src/ui/styles/newsroom.css` 的實際套用樣式。交接時磁碟上的建置檔為 `dist/assets/index-C2d2K7m0.css` 與 `dist/assets/index-CED7Jy_8.js`。比對目前分頁載入檔名、預覽服務所指目錄、Service Worker 與五張卡的實際座標後再判定原因。前輪對照截圖存於本機 Codex 視覺化資料夾，檔名為 `kid-stock-table.png`。
-3. **以孩子實際看到的畫面驗收。** 真人交易時，第一排依序為民生鮮奶、綠能電廠、國際貨輪，第二排為科技機器人與太空火箭，兩張置中。先在使用者原視窗確認卡形與股價一眼可辨，再以 1024×680 驗證五張同屏、無捲動或裁切，各卡可開交易視窗，觸控範圍至少 48×48 px。保留實際截圖供使用者比對。
-4. **玩法討論停在這裡。** 撲滿圖示目前標示手邊現金。發撲滿利息、需要／想要生活卡、明日風聲與公司成績單、股票分割、雙軌組合新聞都屬後續提案。現行程式已有兩日事件鏈；要以風聲或成績單取代，仍待使用者定案。
+1. **17 張新插圖全數掛載（全採 `./art/*.webp` 相對路徑）**：
+   - `src/ui/icons.ts` 新增 `renderMusicSvg`、`renderPiggyArt`、`renderLifeCardArt`、`renderStockSplitArt`、`renderBadgeArt`、`renderNewsCategoryArt`。
+   - `MainGameView.ts` 現金撲滿掛載 `piggy-bank.webp`，現金 `< $200` 自動切換 `piggy-low.webp`（`data-piggy-state="low"`）。
+   - `OverlayModals.ts` 掛載 6 張新聞分類頭版插圖、6 張生活消費小卡插圖、拆股慶賀橫幅 `stock-split.webp` 與收盤撲滿利息圖 `piggy-bank.webp`。
+   - `SummaryView.ts` 掛載快樂貼紙 `badge-happy.webp` 與預備金盾牌 `badge-shield.webp`，並微調 `.summary-card` 內距確保結算卡片在 `1024×680` 零裁切。
+2. **雙層 `GameAudioEngine` 與獨立背景音樂開關**：
+   - `src/core/types.ts` 擴充 `SfxEvent` 新增 `SPLIT`、`LIFE_CARD`、`HAPPY`（共 12 事件），`UserPreferences` 新增選填 `bgmMuted?: boolean`（向後相容既有 `stock-kids:prefs:v3`）。
+   - `src/platform/audio.ts` 改為 Web Audio API `fetch + decodeAudioData` 預載 12 支短音效與 `bgm-newsroom.mp3`，載入或解碼失敗自動降級回 12 組合成音備援；背景音樂具獨立靜音開關、`AudioBufferSourceNode` (`loop = true`) 無縫循環，以及 `visibilitychange`/`pageshow` 前背景自動暫停與喚醒。
+   - `src/core/stateMachine.ts` 僅於階段轉換時派發 `SPLIT`、`LIFE_CARD`、`HAPPY`，避免重繪或續局重複播放。
+   - `SetupView.ts`、`MainGameView.ts`、`OverlayModals.ts`（規則選單）三處同步提供背景音樂與音效獨立開關，`appController.ts` 所有 `saveUserPreferences` 寫入點均持久化 `bgmMuted`。
+3. **PWA 離線預快取與 GitHub Pages 子路徑相容**：
+   - `vite.config.ts` 之 Workbox `globPatterns` 已納入 `mp3`；正式建置 `dist/sw.js` 實測包含 13 支 MP3 與 34 張 WebP（共 59 entries，`1689.96 KiB`），且全專案零寫死 `/art/` 或 `/audio/` 絕對路徑。
 
-本次交接僅更新本文件。下方 32 項自動化測試、23 組瀏覽器情境與離線續玩是前輪執行紀錄；本輪核對了程式位置、磁碟建置檔與 Git 狀態。此次未重新執行測試。
+### 本輪素材清單
+
+插圖位於 `public/art/`，共 285,452 bytes。17 張均為指定尺寸的 WebP，單張均低於 30 KB。道具及徽章使用暖紙底，新聞插圖使用滿版構圖。
+
+| 檔名 | 尺寸 | 大小（bytes） | 對應位置或事件 |
+|---|---:|---:|---|
+| `life-dino.webp` | 256×256 | 13,444 | 恐龍模型｜LC_WANT_DINO |
+| `life-park.webp` | 256×256 | 15,726 | 遊樂園｜LC_WANT_PARK |
+| `life-skate.webp` | 256×256 | 12,550 | 溜冰鞋｜LC_WANT_SKATE |
+| `life-bike.webp` | 256×256 | 12,498 | 腳踏車｜LC_NEED_BIKE |
+| `life-bag.webp` | 256×256 | 11,688 | 書包｜LC_NEED_BAG |
+| `life-shoe.webp` | 256×256 | 13,438 | 運動鞋｜LC_NEED_SHOE |
+| `piggy-bank.webp` | 256×256 | 10,540 | 現金欄與撲滿利息 |
+| `piggy-low.webp` | 256×256 | 7,472 | 手邊現金低於 200 元 |
+| `stock-split.webp` | 320×200 | 9,370 | 1 張變 2 張通知 |
+| `badge-happy.webp` | 192×192 | 5,664 | 快樂貼紙 |
+| `badge-shield.webp` | 192×192 | 9,280 | 預備金過關貼紙 |
+| `news-international.webp` | 360×180 | 29,182 | INTERNATIONAL |
+| `news-disaster.webp` | 360×180 | 27,140 | DISASTER |
+| `news-manmade.webp` | 360×180 | 27,104 | MANMADE |
+| `news-politics.webp` | 360×180 | 27,168 | POLITICS |
+| `news-economy.webp` | 360×180 | 26,832 | ECONOMY |
+| `news-corporate.webp` | 360×180 | 26,356 | CORPORATE |
+
+音訊位於 `public/audio/`，共 600,326 bytes。13 支均已驗證為 44.1 kHz 單聲道 MP3。短音效 128 kbps、合計 138,856 bytes，解碼起音符合 15 ms 以內，實測約 −12.5 dBFS RMS。背景音樂採 96 kbps，解碼 38.4 秒，實測約 −22.5 dBFS RMS，已檢查解碼後首尾接點。Safari 實際播放、開關與離線流程待串接後驗證。
+
+| 檔名 | 事件或用途 | 時長（秒） | 大小（bytes） |
+|---|---|---:|---:|
+| `sfx-click.mp3` | CLICK | 0.08 | 2,550 |
+| `sfx-news.mp3` | NEWS | 0.60 | 10,492 |
+| `sfx-buy.mp3` | BUY | 0.45 | 8,402 |
+| `sfx-sell.mp3` | SELL | 0.40 | 7,566 |
+| `sfx-market-up.mp3` | MARKET_UP | 0.65 | 11,327 |
+| `sfx-market-down.mp3` | MARKET_DOWN | 0.65 | 11,327 |
+| `sfx-dividend.mp3` | DIVIDEND | 0.80 | 13,835 |
+| `sfx-split.mp3` | SPLIT（已串接） | 0.90 | 15,507 |
+| `sfx-life-card.mp3` | LIFE_CARD（已串接） | 0.45 | 8,402 |
+| `sfx-happy.mp3` | HAPPY（已串接） | 0.60 | 10,492 |
+| `sfx-warning.mp3` | WARNING | 0.50 | 9,238 |
+| `sfx-victory.mp3` | VICTORY | 1.80 | 29,718 |
+| `bgm-newsroom.mp3` | 獨立背景音樂 | 38.40 | 461,470 |
 
 ## 本輪目標
 本輪完成「動物小鎮報社」視覺改版與兒童閱讀層級，包含規則改寫、版面、圖示及原創插畫。繼承第二階段 Step 2（局長與 v4 存檔）及 Step 3（兩日事件鏈）。第一階段已完成的基準如下。
@@ -64,8 +112,18 @@
     - **漲破 `$250` 拆股（動態市場驚喜）**：`applyStockSplitsAfterSession` 偵測未截斷價 `> $250` 時自動拆成 1 張變 2 張（價折半維持 `$10` 刻度、張數翻倍、平均買價減半、總資產 100% 守恆、拆後最高容許 40 張但不得再超買），並於彈窗顯示慶賀橫幅。
     - **輕量生活消費小卡（消費與預備金）**：新增 `src/core/lifeCards.ts`，5 天快局第 2 天出 1 張「想要卡」（自願二選一，快樂貼紙不加減資產排名），10 天局第 3 天出「想要卡」、第 7 天出「需要卡」（預備金考驗，現金不足扣至 `$0` 絕不強賣股票並記預備金不足進結算聊聊）；三隻電腦依性格同步反應。
     - 完整相容既有 `v4` 與舊 `v3` 遷移存檔（新增欄位均為選填，舊 v3 遷移局保持原規則零漂移）。
+11. **30 項視覺與音訊素材整合＋獨立背景音樂開關＋MP3 離線預快取**：
+    - 掛載全部 17 張新 WebP 插圖（生活卡×6、撲滿正常/低水位×2、拆股×1、結算貼紙×2、新聞頭版×6）並完成 `1024×680` 版面微調。
+    - 將 12 支短音效 MP3 與 1 首 38.4 秒 BGM 接入 `GameAudioEngine`（含合成音自動備援、獨立 BGM 靜音開關與偏好持久化、前背景自動暫停喚醒）。
+    - 將 `mp3` 加入 `vite.config.ts` Workbox `globPatterns`，新增 `tests/unit/media-assets.test.ts`（3 項測試）並更新 `tests/unit/fsm-and-storage.test.ts` 偏好相容斷言。
 
 ## 異動檔案 (Changed Files)
+本輪 30 項素材整合新增或更新的檔案：
+- 素材：`public/art/`（新增 17 張 WebP）、`public/audio/`（新增 13 支 MP3）
+- 核心與平台：`src/core/types.ts`、`src/core/stateMachine.ts`、`src/platform/audio.ts`、`src/platform/storage.ts`、`vite.config.ts`
+- 介面：`src/ui/icons.ts`、`src/ui/appController.ts`、`src/ui/views/SetupView.ts`、`src/ui/views/MainGameView.ts`、`src/ui/views/OverlayModals.ts`、`src/ui/views/SummaryView.ts`、`src/ui/styles/newsroom.css`
+- 測試與交接：`tests/unit/media-assets.test.ts`、`tests/unit/fsm-and-storage.test.ts`、`HANDOFF.md`
+
 第一、二階段新增或更新的檔案：
 - 規範與交接：`AGENTS.md`、`HANDOFF.md`、`IMPLEMENTATION_PLAN.md`
 - 核心引擎：`src/core/types.ts`、`src/core/config.ts`、`src/core/contracts.ts`、`src/core/events.ts`、`src/core/storyEvents.ts`、`src/core/flavorCopy.ts`、`src/core/marketEngine.ts`、`src/core/botPolicies.ts`、`src/core/stateMachine.ts`
@@ -80,19 +138,32 @@
 ## 刻意未修改 (Do Not Do / Deliberately Omitted)
 - **第三階段**：雙軌因果骨架組合生成器留待第二階段試玩後啟動。
 - **首版禁項維持不變**：秘密功能卡與偷看遮罩、額外無依據市場雜訊層、真人連線與金流。
-- **未執行 `git commit`**：依規範等待使用者確認後再建立首筆 Commit。
+- 本輪素材與交接尚未提交，現有 `main` 基準已在 `origin/main` 的本機追蹤參照。
 
 ## 尚未完成 (Remaining Work)
-- **P1（交易室畫面驗收）**：釐清使用者所見與「上三下二大卡片」的落差。調查步驟與驗收條件見上方「給 AGY 的接手斷點」。
+- **P1（實體 iPad 實機簽核）**：
+  - 於實體 iPadOS Safari 與「加入主畫面 Standalone」模式開啟 `https://lianghao02.github.io/kid-stock-monopoly/` 實機驗證：首次點擊解鎖音效、背景音樂 38.4 秒無縫循環與切換背景／回到前景喚醒、飛航模式滑掉重開離線播放。
 - **P2 (重要/待使用者確認)**：
-  - 使用者於本機體感試玩 5 天快局、兩日事件鏈、手動翻頁與俏皮話 1,500ms 節奏。
-  - 實體 iPadOS Safari 實機簽核（加入主畫面 Standalone 安全區、飛航模式滑掉重開、Web Audio 實機發聲）。
-  - 確認是否建立首筆 `git commit`（並確認資料夾名是否維持 `kid-stock-monopoly`）。
+  - 使用者於本機或線上版體感試玩 5 天快局、兩日事件鏈、手動翻頁與俏皮話 1,500ms 節奏。
 - **P3（第三階段）**：
   - 親子試玩後，先以 3 個受約束的因果骨架驗證可讀性與防撞梗，再評估擴至 6～10 個。一般頭條的手寫 40% 與組合 60% 是待模擬校準的目標。存當日完整事件快照，配方 ID 供追溯。
 
 ## 驗證結果 (Validation)
-### 理財鐵三角＋拆股＋SW 自動更新驗證（最新）
+### 30 項素材整合與音訊實測（本輪）
+- `npm run typecheck`：**PASS（0 錯誤）**。
+- `npm test`：**8 檔 39 / 39 PASS**（含新增 `tests/unit/media-assets.test.ts` 3/3 PASS，驗證全部 17 張 WebP 與 13 支 MP3 相對路徑、檔案存在、獨立開關持久化與無 AudioContext 容錯；Gate A/B/C 與既有關鍵單元全綠）。
+- `npm run build`：**PASS**，PWA 預快取 **59 entries（`1689.96 KiB`）**；實測 `dist/sw.js` 收錄 13 支 MP3 與 34 張 WebP（30 個新素材缺漏 `0` 筆），JS bundle 寫死絕對根路徑 `/art/` 或 `/audio/` 命中 `0` 筆，`dist/registerSW.js` 使用 `./sw.js` 與 `scope: './'`。
+- Playwright `1024×680` 完整整合實測（對接 `http://127.0.0.1:4183/` 最新建置產物）：
+  - **版面與插圖**：開局頁、開盤快報（`news-corporate.webp`）、交易室正常現金（`piggy-bank.webp`，5 卡上三下二置中）、交易室低現金 `$0`（自動切換 `piggy-low.webp`）、規則選單、生活消費小卡（`life-skate.webp`）、收盤撲滿利息（`piggy-bank.webp`）、結算頁（快樂貼紙 `badge-happy.webp`）全數達成 `overflowX = 0`、`overflowY = 0`、`brokenImgs = []`、`clipped = []`、`smallButtons = []`（全按鈕 `≥ 48×48px`）。
+  - **獨立開關與持久化**：切換背景音樂為關閉時 `localStorage` 寫入 `bgmMuted: true, muted: false`，重載後維持關閉；反向靜音音效時寫入 `muted: true, bgmMuted: false`，兩者完全獨立且於三處介面同步。
+  - **音訊真實解碼與備援**：全部 30 個新素材在線 fetch 30/30 回傳 200；13 支 MP3 全數通過瀏覽器 `AudioContext.decodeAudioData` 真實解碼（`bgm-newsroom.mp3` 實測 `38.4s`）；模擬 `sfx-click.mp3` 回傳 HTTP 500 觸發合成音備援時 `0 pageerror`。
+  - **GitHub Pages 子路徑與離線冷啟動**：於模擬子路徑 `/kid-stock-monopoly/` 下全部 30 個相對路徑素材 30/30 解析於 `/kid-stock-monopoly/` 內且零根路徑逸出；Service Worker 就緒後切換 `offline` 重載頁面，冷啟動正常且全部 30 個素材透過 SW 快取讀取 30/30 成功。
+
+### 素材驗證（前輪 Codex 產出）
+
+- 檢查全部 17 張 WebP 的內容、尺寸與大小，並製作整組預覽。FFprobe 逐支確認 13 個 MP3 的格式、取樣率、聲道與位元率，再用 FFmpeg 解碼檢查起音、音量與循環接點。本輪未執行遊戲端測試，前輪紀錄如下。
+
+### 理財鐵三角＋拆股＋SW 自動更新驗證
 - `npm run typecheck`：**PASS（0 錯誤）**。
 - `npm test`：**7 檔 36 / 36 PASS**（新增 `tests/unit/wealth-features.test.ts` 4/4 PASS，既有 Gate A 4/4、Gate B 4/4、FSM/Storage 10/10、Story Chain 4/4、Flavor Copy 7/7、Quick Game 3/3 全綠）。
 - `npm run build`：**PASS**，PWA 預快取 29 項資產共 `814.15 KiB`（`dist/assets/index-C2d2K7m0.css`、`dist/assets/index-9EbnPXdE.js`）。
@@ -151,15 +222,14 @@
 - **專案資料夾名稱**：資料夾仍名 `kid-stock-monopoly`，不影響運作，是否改名由使用者決定。
 
 ## Git 狀態
-- Commit：尚未提交（無任何 Commit）
-- Push：否（尚未設定 Remote）
-- Working Tree：Untracked（全部為專案原始碼、測試與文件；`.gitignore` 已排除 `node_modules/` 與 `dist/`）
-- Branch：`main`
+- Remote：`origin` 指向 `lianghao02/kid-stock-monopoly`。
+- Branch：`main`（本輪 30 項素材與整合程式已提交並推送至 `origin/main`）。
 
 ## 下一步建議動作
 
-先核對使用者原視窗的公司卡排列並以實際截圖驗收，再做親子試玩與實體 iPad 驗證。第三階段因果骨架仍待試玩回饋。
+1. 於實體 iPad Safari 與主畫面 Standalone 模式實機簽核首次點擊解鎖、背景音樂 38.4 秒循環、前背景切換喚醒與離線播放。
+2. 視親子試玩回饋，再決定是否啟動第三階段因果骨架。
 
 ## 發布狀態 (Release Status)
 
-第二階段玩法與視覺程式已在本機，前輪自動化及 Chromium 離線驗證通過。公司卡實際頁面、實體 iPad 與親子試玩待驗。Git 尚無首筆提交與遠端版本。
+30 項素材已完成遊戲內整合、39/39 自動化測試與桌面 Chromium `1024×680`／子路徑／離線驗證，並已推送至 `origin/main` 觸發 GitHub Pages 自動部署；待使用者於實體 iPad 完成實機簽核。

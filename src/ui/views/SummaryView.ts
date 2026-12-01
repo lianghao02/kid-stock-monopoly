@@ -6,7 +6,14 @@
 
 import { GAME_CONFIG, getDividendDays, getTradingSessionCount, STOCK_ORDER } from '../../core/config.ts';
 import type { GameState, PlayerRanking, PlayerState } from '../../core/types.ts';
-import { SEAT_COLORS, escapeHtml, renderAvatarSvg, renderTrophySvg, renderUiIcon } from '../icons.ts';
+import {
+  SEAT_COLORS,
+  escapeHtml,
+  renderAvatarSvg,
+  renderBadgeArt,
+  renderTrophySvg,
+  renderUiIcon,
+} from '../icons.ts';
 
 export interface SummaryViewProps {
   readonly state: GameState;
@@ -266,7 +273,7 @@ export class SummaryView {
             </div>
           </div>
 
-          <div class="summary-badge-tag">${getEducationBadge(player, r)}${(player.stats.happyBadges ?? 0) > 0 ? ` ・ 快樂貼紙×${player.stats.happyBadges}` : ''}${(player.stats.emergencyShortfalls ?? 0) > 0 ? ' ・ 預備金不足' : (player.stats.emergencyCovered ?? 0) > 0 ? ' ・ 預備金過關' : ''}</div>
+          <div class="summary-badge-tag">${getEducationBadge(player, r)}${(player.stats.happyBadges ?? 0) > 0 ? `<span class="summary-sticker" data-testid="summary-happy-badge-${escapeHtml(player.id)}">${renderBadgeArt('happy', 18)} 快樂貼紙×${player.stats.happyBadges}</span>` : ''}${(player.stats.emergencyShortfalls ?? 0) > 0 ? ' ・ 預備金不足' : (player.stats.emergencyCovered ?? 0) > 0 ? `<span class="summary-sticker" data-testid="summary-shield-badge-${escapeHtml(player.id)}">${renderBadgeArt('shield', 18)} 預備金過關</span>` : ''}</div>
         </article>`;
       })
       .join('');

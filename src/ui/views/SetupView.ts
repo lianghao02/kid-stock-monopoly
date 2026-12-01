@@ -12,6 +12,7 @@ import {
   getPeriodMeta,
   renderAvatarSvg,
   renderBookSvg,
+  renderMusicSvg,
   renderSoundSvg,
   renderUiIcon,
 } from '../icons.ts';
@@ -27,12 +28,14 @@ export interface SetupViewProps {
   readonly initialSeats?: readonly SeatConfig[];
   readonly savedSummary: SavedGameSummary | null;
   readonly muted: boolean;
+  readonly bgmMuted: boolean;
   readonly readingMode: ReadingMode;
   readonly offlineReady: boolean;
   readonly onStartGame: (seats: readonly SeatConfig[], maxDays: GameLength) => void;
   readonly onResumeGame: () => void;
   readonly onClearSave: () => void;
   readonly onToggleMute: () => void;
+  readonly onToggleBgm: () => void;
   readonly onToggleReadingMode: () => void;
   readonly onOpenRules: () => void;
 }
@@ -155,6 +158,10 @@ export class SetupView {
     }
     if (action === 'toggle-mute') {
       this.props.onToggleMute();
+      return;
+    }
+    if (action === 'toggle-bgm') {
+      this.props.onToggleBgm();
       return;
     }
     if (action === 'toggle-reading-mode') {
@@ -446,9 +453,18 @@ export class SetupView {
           <button
             type="button"
             class="ksm-btn ksm-btn--icon"
+            data-action="toggle-bgm"
+            data-testid="btn-toggle-bgm"
+            aria-label="${this.props.bgmMuted ? '開啟背景音樂' : '關閉背景音樂'}"
+            title="${this.props.bgmMuted ? '背景音樂：已關閉' : '背景音樂：已開啟'}"
+          >${renderMusicSvg(this.props.bgmMuted, 22)}</button>
+          <button
+            type="button"
+            class="ksm-btn ksm-btn--icon"
             data-action="toggle-mute"
             data-testid="btn-toggle-mute"
             aria-label="${this.props.muted ? '開啟音效' : '關閉音效'}"
+            title="${this.props.muted ? '音效：已關閉' : '音效：已開啟'}"
           >${renderSoundSvg(this.props.muted, 24)}</button>
           <button
             type="button"
