@@ -110,15 +110,16 @@ function renderTimelineHtml(
   let middayCard = '';
   if (midday) {
     const branchMeta = getBranchKindMeta(midday.kind);
-    middayCard = `<article class="news-story-card news-story-card--followup" data-testid="news-card-midday">
+    const isBreaking = midday.kind === 'BREAKING';
+    middayCard = `<article class="news-story-card news-story-card--followup${isBreaking ? ' news-story-card--breaking' : ''}" data-testid="news-card-midday" data-breaking="${isBreaking ? 'true' : 'false'}">
       <div class="news-story__meta">
         <div class="news-story__left">
           <div class="news-story__anchor" data-anchor-id="${anchorId}">${renderAvatarSvg(anchorId, 38)}</div>
           <span class="branch-badge branch-badge--${midday.kind}" data-testid="midday-branch-badge">
-            ${renderUiIcon('bolt', 15)} ${branchMeta.label}
+            ${renderUiIcon(isBreaking ? 'alert' : 'bolt', 15)} ${branchMeta.label}
           </span>
         </div>
-        <span class="news-story__edition">盤中</span>
+        <span class="news-story__edition">${isBreaking ? '突發插播' : '盤中'}</span>
       </div>
       <h3 class="news-story__headline">${escapeHtml(midday.headline)}</h3>
       <p class="news-story__summary">${escapeHtml(midday.summary)}</p>

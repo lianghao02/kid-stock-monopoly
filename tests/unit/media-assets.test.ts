@@ -95,6 +95,7 @@ describe('30 項新圖片與 MP3 音訊資產整合與備援驗證', () => {
     expect(loadUserPreferences(storage)).toEqual({
       muted: false,
       bgmMuted: false,
+      voiceMuted: false,
       readingMode: 'MANUAL',
     });
 
@@ -107,6 +108,7 @@ describe('30 項新圖片與 MP3 音訊資產整合與備援驗證', () => {
     expect(loadUserPreferences(storage)).toEqual({
       muted: false,
       bgmMuted: true,
+      voiceMuted: false,
       readingMode: 'MANUAL',
     });
 

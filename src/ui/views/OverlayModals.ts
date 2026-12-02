@@ -12,6 +12,7 @@ import {
   STOCK_ORDER,
 } from '../../core/config.ts';
 import { ANCHOR_PROFILES, resolveAnchorId } from '../../core/flavorCopy.ts';
+import { resolveNewsSceneAnim } from '../../core/sceneAnims.ts';
 import type {
   EventCategory,
   GameState,
@@ -29,7 +30,6 @@ import {
   renderCategoryIcon,
   renderLifeCardArt,
   renderMusicSvg,
-  renderNewsCategoryArt,
   renderPiggyArt,
   renderStockSplitArt,
   renderUiIcon,
@@ -37,8 +37,10 @@ import {
   renderSoundSvg,
   renderStockIconSvg,
   renderPriceChange,
+  renderVoiceSvg,
   renderWeatherSvg,
 } from '../icons.ts';
+import { renderNewsSceneHtml } from '../newsSceneArt.ts';
 
 export interface OverlayModalsProps {
   readonly state: GameState;
@@ -46,6 +48,8 @@ export interface OverlayModalsProps {
   readonly rulesOpen: boolean;
   readonly muted: boolean;
   readonly bgmMuted: boolean;
+  readonly voiceMuted: boolean;
+  readonly voiceSpeaking: boolean;
   readonly readingMode: ReadingMode;
   readonly onConfirmOpenNews: () => void;
   readonly onDismissHandoff: () => void;
@@ -55,6 +59,8 @@ export interface OverlayModalsProps {
   readonly onCloseRules: () => void;
   readonly onToggleMute: () => void;
   readonly onToggleBgm: () => void;
+  readonly onToggleVoice: () => void;
+  readonly onReplayVoice: () => void;
   readonly onToggleReadingMode: () => void;
   readonly onResetToSetup: () => void;
 }
@@ -182,6 +188,14 @@ export class OverlayModals {
     }
     if (action === 'toggle-bgm') {
       this.props.onToggleBgm();
+      return;
+    }
+    if (action === 'toggle-voice') {
+      this.props.onToggleVoice();
+      return;
+    }
+    if (action === 'replay-voice') {
+      this.props.onReplayVoice();
       return;
     }
     if (action === 'toggle-reading-mode') {
@@ -322,10 +336,12 @@ export class OverlayModals {
     if (phase === 'OPEN_NEWS') {
       const ev = state.currentEvent;
       const category = ev?.category ?? 'ECONOMY';
+      const sceneAnim = resolveNewsSceneAnim(ev?.id, category);
       const catMeta = EVENT_CATEGORY_META[category];
       const anchorId = resolveAnchorId(ev?.anchorId, ev?.anchorAnimal);
       const anchorName = ANCHOR_PROFILES[anchorId].name;
       const isAuto = this.props.readingMode === 'AUTO';
+      const { voiceSpeaking } = this.props;
       const flavorLine =
         turnTransient.marketFlavorLine ?? '這則新聞可能影響哪家公司？';
       return `<div class="modal-backdrop" ${isAuto ? 'data-action="confirm-open-news"' : ''} data-testid="open-news-overlay">
@@ -343,7 +359,7 @@ export class OverlayModals {
                 <h3 class="phase-story-title">${escapeHtml(ev?.headline ?? '今日開市')}</h3>
                 <p class="phase-story-summary">${escapeHtml(ev?.summary ?? '')}</p>
               </div>
-              <div class="news-story-hero__art" data-testid="open-news-art">${renderNewsCategoryArt(category)}</div>
+              <div class="news-story-hero__art" data-testid="open-news-art" data-scene-stage="true" data-scene-anim="${sceneAnim}">${renderNewsSceneHtml(sceneAnim)}</div>
             </div>
             ${this.renderStockSplitBannerHtml()}
             <div class="phase-overlay-list">${this.renderSessionJumpRows()}</div>
@@ -354,7 +370,14 @@ export class OverlayModals {
                 : ''
             }
           </div>
-          <div class="modal-footer">
+          <div class="modal-footer" style="justify-content:space-between;">
+            <button
+              type="button"
+              class="ksm-btn"
+              data-action="replay-voice"
+              data-testid="btn-replay-voice"
+              aria-label="${voiceSpeaking ? '停止語音播報' : '聽主播念新聞'}"
+            >${renderVoiceSvg(false, 19)} <span>${voiceSpeaking ? '停止播報' : '聽主播念'}</span></button>
             <button
               type="button"
               class="ksm-btn ksm-btn--primary"
@@ -371,30 +394,37 @@ export class OverlayModals {
     if (phase === 'MIDDAY_NEWS') {
       const ev = state.currentEvent;
       const midday = state.currentMidday;
+      const category = ev?.category ?? 'ECONOMY';
+      const sceneAnim = resolveNewsSceneAnim(midday?.id ?? ev?.id, category);
       const anchorId = resolveAnchorId(ev?.anchorId, ev?.anchorAnimal);
       const anchorName = ANCHOR_PROFILES[anchorId].name;
       const branchMeta = midday ? getBranchKindMeta(midday.kind) : null;
       const isAuto = this.props.readingMode === 'AUTO';
+      const isBreaking = midday?.kind === 'BREAKING';
+      const { voiceSpeaking } = this.props;
       const flavorLine =
         turnTransient.marketFlavorLine ?? '盤中變化來了，你想買進、賣出或先等等？';
-      return `<div class="modal-backdrop" ${isAuto ? 'data-action="confirm-midday-news"' : ''} data-testid="midday-news-overlay">
-        <div class="modal-panel" style="max-width:610px;" role="dialog" aria-modal="true" aria-label="第 ${state.day} 天盤中快訊">
-          <div class="modal-header modal-header--midday">
+      return `<div class="modal-backdrop" ${isAuto ? 'data-action="confirm-midday-news"' : ''} data-testid="midday-news-overlay" data-breaking="${isBreaking ? 'true' : 'false'}">
+        <div class="modal-panel" style="max-width:610px;" role="dialog" aria-modal="true" aria-label="第 ${state.day} 天${isBreaking ? '突發插播' : '盤中快訊'}">
+          <div class="modal-header ${isBreaking ? 'modal-header--breaking' : 'modal-header--midday'}">
             <h2 class="modal-header__title">
               <span class="modal-header__anchor">${renderAvatarSvg(anchorId, 38)}</span>
-              <span>第 ${state.day} 天盤中快訊</span>
+              <span>第 ${state.day} 天${isBreaking ? '突發插播' : '盤中快訊'}</span>
               ${
                 midday && branchMeta
-                  ? `<span class="branch-badge branch-badge--${midday.kind}">${renderUiIcon('bolt', 15)} ${branchMeta.label}</span>`
+                  ? `<span class="branch-badge branch-badge--${midday.kind}">${renderUiIcon(isBreaking ? 'alert' : 'bolt', 15)} ${branchMeta.label}</span>`
                   : ''
               }
             </h2>
           </div>
           <div class="modal-body">
-            <h3 class="phase-story-title">${escapeHtml(midday?.headline ?? '盤中快訊')}</h3>
-            <p class="phase-story-summary">${escapeHtml(
-              midday?.summary ?? '',
-            )}</p>
+            <div class="news-story-hero">
+              <div class="news-story-hero__text">
+                <h3 class="phase-story-title">${escapeHtml(midday?.headline ?? '盤中快訊')}</h3>
+                <p class="phase-story-summary">${escapeHtml(midday?.summary ?? '')}</p>
+              </div>
+              <div class="news-story-hero__art" data-testid="midday-news-art" data-scene-stage="true" data-scene-anim="${sceneAnim}">${renderNewsSceneHtml(sceneAnim)}</div>
+            </div>
             ${this.renderStockSplitBannerHtml()}
             <div class="phase-overlay-list">${this.renderSessionJumpRows()}</div>
             <div class="market-flavor-line" data-testid="market-flavor-line">${renderUiIcon('chat', 17)} <strong>${escapeHtml(anchorName)}</strong>：${escapeHtml(flavorLine)}</div>
@@ -404,7 +434,14 @@ export class OverlayModals {
                 : ''
             }
           </div>
-          <div class="modal-footer">
+          <div class="modal-footer" style="justify-content:space-between;">
+            <button
+              type="button"
+              class="ksm-btn"
+              data-action="replay-voice"
+              data-testid="btn-replay-voice"
+              aria-label="${voiceSpeaking ? '停止語音播報' : '聽主播念新聞'}"
+            >${renderVoiceSvg(false, 19)} <span>${voiceSpeaking ? '停止播報' : '聽主播念'}</span></button>
             <button
               type="button"
               class="ksm-btn ksm-btn--primary"
@@ -593,7 +630,7 @@ export class OverlayModals {
 
   private renderRulesModalHtml(): string {
     if (!this.props.rulesOpen) return '';
-    const { muted, bgmMuted, state } = this.props;
+    const { muted, bgmMuted, voiceMuted, state } = this.props;
 
     const categoryChips = ALL_CATEGORIES.map((cat) => {
       const meta = EVENT_CATEGORY_META[cat];
@@ -651,6 +688,10 @@ export class OverlayModals {
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <button type="button" class="ksm-btn" data-action="toggle-reading-mode" data-testid="btn-rules-reading-mode">
               <span>${renderUiIcon(this.props.readingMode === 'MANUAL' ? 'book' : 'bolt', 16)} ${this.props.readingMode === 'MANUAL' ? '翻頁：手動' : '翻頁：自動'}</span>
+            </button>
+            <button type="button" class="ksm-btn" data-action="toggle-voice" data-testid="btn-rules-voice">
+              ${renderVoiceSvg(voiceMuted, 19)}
+              <span>${voiceMuted ? '播報：已關閉' : '播報：已開啟'}</span>
             </button>
             <button type="button" class="ksm-btn" data-action="toggle-bgm" data-testid="btn-rules-bgm">
               ${renderMusicSvg(bgmMuted, 19)}

@@ -60,7 +60,7 @@ function makeJump(
 }
 
 describe('第二階段 Step 1：四槽動態文案引擎、四位主播與 v3 存檔相容驗證', () => {
-  it('四位主播均分 24 則事件且頭像 SVG 皆獨立（不再全部掉回狐狸）', () => {
+  it('四位主播均分 48 則事件且頭像 SVG 皆獨立（不再全部掉回狐狸）', () => {
     const counts: Record<AnchorId, number> = { owl: 0, fox: 0, penguin: 0, shiba: 0 };
     for (const ev of MARKET_EVENTS) {
       expect(ev.anchorId).toBeDefined();
@@ -68,7 +68,7 @@ describe('第二階段 Step 1：四槽動態文案引擎、四位主播與 v3 �
       expect(id).toBe(ev.anchorId);
       counts[id] += 1;
     }
-    expect(counts).toEqual({ owl: 6, fox: 6, penguin: 6, shiba: 6 });
+    expect(counts).toEqual({ owl: 12, fox: 12, penguin: 12, shiba: 12 });
 
     const svgs = (['owl', 'fox', 'penguin', 'shiba'] as const).map((id) => renderAvatarSvg(id, 38));
     // 四位主播 SVG 內容彼此不同

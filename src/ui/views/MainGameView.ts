@@ -63,6 +63,8 @@ export class MainGameView {
   private readonly root: HTMLElement;
   private props: MainGameViewProps;
   private reviewedPeriod: SessionPeriod | null = null;
+  private readonly lastCashByPlayer = new Map<string, number>();
+  private cashPulseTimerId: number | null = null;
   private readonly handleClickBound: (ev: Event) => void;
 
   constructor(container: HTMLElement, props: MainGameViewProps) {
@@ -89,6 +91,10 @@ export class MainGameView {
   }
 
   public destroy(): void {
+    if (this.cashPulseTimerId !== null) {
+      window.clearTimeout(this.cashPulseTimerId);
+      this.cashPulseTimerId = null;
+    }
     this.root.removeEventListener('click', this.handleClickBound);
   }
 
@@ -147,7 +153,7 @@ export class MainGameView {
     }
   }
 
-  private renderTopHud(activePlayer: PlayerState): string {
+  private renderTopHud(activePlayer: PlayerState, cashChanged: boolean): string {
     const { state, muted, bgmMuted } = this.props;
     const periodMeta = getPeriodMeta(state.period);
     const isYellow = activePlayer.cash < GAME_CONFIG.cashYellowThreshold;
@@ -197,6 +203,7 @@ export class MainGameView {
         class="hud-card hud-cash-card ${isYellow ? 'hud-cash-card--warn' : ''}"
         data-testid="hud-cash-card"
         data-yellow-warning="${isYellow ? 'true' : 'false'}"
+        ${cashChanged ? 'data-cash-changed="true"' : ''}
       >
         <span class="hud-cash-card__pig" data-testid="cash-piggy" data-piggy-state="${isYellow ? 'low' : 'ok'}">${renderPiggyArt(isYellow, 40)}</span>
         <div class="hud-cash-card__value">
@@ -367,10 +374,19 @@ export class MainGameView {
     const activePlayer = state.players[state.activePlayerIndex] ?? state.players[0];
     if (!activePlayer) return;
 
+    const prevCash = this.lastCashByPlayer.get(activePlayer.id);
+    const cashChanged = prevCash !== undefined && prevCash !== activePlayer.cash;
+    this.lastCashByPlayer.set(activePlayer.id, activePlayer.cash);
+
+    if (this.cashPulseTimerId !== null) {
+      window.clearTimeout(this.cashPulseTimerId);
+      this.cashPulseTimerId = null;
+    }
+
     const locked = this.isBoardInteractiveLocked();
 
     this.root.innerHTML = `<main class="page-shell trading-table" data-testid="main-game-view" data-period="${state.period}">
-      ${this.renderTopHud(activePlayer)}
+      ${this.renderTopHud(activePlayer, cashChanged)}
       ${this.renderSeats()}
       <div class="main-stage" ${locked ? 'data-locked="true"' : ''}>
         ${renderNewsTerminalHtml({ state, stockDefs, reviewedPeriod: this.reviewedPeriod })}
@@ -385,5 +401,14 @@ export class MainGameView {
         </section>
       </div>
     </main>`;
+
+    if (cashChanged) {
+      this.cashPulseTimerId = window.setTimeout(() => {
+        this.root
+          .querySelector<HTMLElement>('[data-testid="hud-cash-card"]')
+          ?.removeAttribute('data-cash-changed');
+        this.cashPulseTimerId = null;
+      }, 450);
+    }
   }
 }

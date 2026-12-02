@@ -1,0 +1,538 @@
+/* 新聞插圖與介面動畫。串接時載入於 layout.css、newsroom.css 之後。 */
+
+/* A. 場景內的動作沿用 SVG 構圖，只改變位移與透明度。 */
+.news-scene > svg {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  overflow: hidden;
+}
+
+.news-scene [class^="ns-"] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.news-scene .ns-late {
+  --ns-delay: -0.65s;
+}
+
+.news-scene .ns-later {
+  --ns-delay: -1.25s;
+}
+
+.news-scene--ship-trouble .ns-waves,
+.news-scene--port-expand .ns-waves {
+  animation: ns-water 2.8s ease-in-out infinite alternate;
+}
+
+.news-scene--ship-trouble .ns-ship {
+  animation: ns-rock 1.9s ease-in-out infinite;
+}
+
+.news-scene--ship-trouble .ns-smoke,
+.news-scene--rocket-glitch .ns-smoke {
+  animation: ns-smoke 2.6s ease-out infinite;
+}
+
+.news-scene--ship-trouble .ns-signal {
+  animation: ns-ripple 2.1s ease-out infinite;
+}
+
+.news-scene--ship-trouble .ns-cloud,
+.news-scene--weather-storm .ns-cloud {
+  animation: ns-water 3.2s ease-in-out var(--ns-delay, 0s) infinite alternate;
+}
+
+.news-scene--rocket-launch .ns-rocket {
+  /* 升空一回，之後停在畫面上方。 */
+  animation: ns-launch 2.5s ease-in-out both;
+}
+
+.news-scene--rocket-launch .ns-flame {
+  transform-origin: center top;
+  animation: ns-flame 440ms ease-in-out 6 alternate both;
+}
+
+.news-scene--rocket-launch :is(.ns-exhaust-left, .ns-exhaust-right) {
+  animation: ns-exhaust 2.5s ease-out both;
+}
+
+.news-scene--rocket-launch .ns-exhaust-right {
+  --ns-exhaust-x: 10px;
+}
+
+.news-scene--rocket-launch .ns-spark,
+.news-scene--robo-expo .ns-spark {
+  animation: ns-spark 2.4s ease-in-out var(--ns-delay, 0s) infinite;
+}
+
+.news-scene--rocket-glitch .ns-lamp,
+.news-scene--weather-storm .ns-lightning,
+.news-scene--robo-expo .ns-spot {
+  animation: ns-light 2.8s ease-in-out var(--ns-delay, 0s) infinite;
+}
+
+.news-scene--rocket-glitch .ns-wrench {
+  animation: ns-rock 1.9s ease-in-out infinite;
+}
+
+.news-scene--weather-storm .ns-rain {
+  animation: ns-rain 920ms linear infinite;
+}
+
+.news-scene--weather-storm .ns-wind {
+  animation: ns-water 1.25s ease-in-out infinite alternate;
+}
+
+.news-scene--solar-shine .ns-rays {
+  animation: ns-turn 14s linear infinite;
+}
+
+.news-scene--solar-shine .ns-charge {
+  animation: ns-charge 2.8s ease-out var(--ns-charge-delay, 0s) infinite;
+}
+
+.news-scene--solar-shine .ns-charge--middle {
+  --ns-charge-delay: 240ms;
+}
+
+.news-scene--solar-shine .ns-charge--high {
+  --ns-charge-delay: 480ms;
+}
+
+.news-scene--milk-boom .ns-milk {
+  transform-origin: center bottom;
+  animation: ns-bounce 1.8s ease-in-out infinite;
+}
+
+.news-scene--milk-boom .ns-float {
+  animation: ns-float 2.5s ease-out var(--ns-delay, 0s) infinite;
+}
+
+.news-scene--robo-expo .ns-arm {
+  transform-origin: left bottom;
+  animation: ns-wave-hand 1.9s ease-in-out infinite;
+}
+
+.news-scene--economy-boom .ns-bunting {
+  transform-origin: center top;
+  animation: ns-bunting 2.8s ease-in-out infinite alternate;
+}
+
+.news-scene--economy-boom .ns-coin {
+  animation: ns-coin 2.1s ease-in var(--ns-delay, 0s) infinite;
+}
+
+.news-scene--economy-tight .ns-pig {
+  animation: ns-squeeze 2.5s ease-in-out infinite;
+}
+
+.news-scene--economy-tight .ns-trend,
+.news-scene--policy-split .ns-arrow-down {
+  animation: ns-point 2.8s ease-in-out infinite;
+}
+
+.news-scene--economy-tight .ns-alert-lines {
+  animation: ns-light 2.8s ease-in-out infinite;
+}
+
+.news-scene--power-alert .ns-bulb,
+.news-scene--power-alert .ns-backup {
+  animation: ns-power 3.6s ease-in-out infinite;
+}
+
+.news-scene--power-alert .ns-backup {
+  animation-delay: -1.8s;
+}
+
+.news-scene--policy-split .ns-balance {
+  transform-origin: center top;
+  animation: ns-rock 2.8s ease-in-out infinite;
+}
+
+.news-scene--policy-split .ns-arrow-up {
+  --ns-arrow-step: -5px;
+  animation: ns-point 2.8s ease-in-out -1.4s infinite;
+}
+
+.news-scene--port-expand .ns-ship-forward {
+  animation: ns-cruise 4.3s ease-in-out infinite;
+}
+
+.news-scene--port-expand .ns-wake {
+  animation: ns-wake 4.3s ease-out infinite;
+}
+
+.news-scene--port-expand .ns-hoist-cable {
+  transform-box: view-box;
+  transform-origin: 120px 28px;
+  animation: ns-hoist-cable 3.1s ease-in-out infinite alternate;
+}
+
+.news-scene--port-expand .ns-hoist-load {
+  transform-origin: center top;
+  animation: ns-hoist-load 3.1s ease-in-out infinite alternate;
+}
+
+@keyframes ns-water {
+  from { transform: translateX(-3px); }
+  to { transform: translateX(5px); }
+}
+
+@keyframes ns-rock {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+
+@keyframes ns-smoke {
+  0%, 100% { transform: translate(4px, 4px) scale(.8); opacity: .15; }
+  35% { opacity: .88; }
+  90% { transform: translate(-4px, -7px) scale(1.1); opacity: .08; }
+}
+
+@keyframes ns-ripple {
+  0% { transform: scale(.74); opacity: .76; }
+  75%, 100% { transform: scale(1.6); opacity: 0; }
+}
+
+@keyframes ns-launch {
+  0%, 22% { transform: translateY(6px); }
+  100% { transform: translateY(-11px); }
+}
+
+@keyframes ns-flame {
+  from { transform: scale(.75, .55); opacity: .65; }
+  to { transform: scale(1.1, 1.12); opacity: 1; }
+}
+
+@keyframes ns-exhaust {
+  0% { transform: scale(.65); opacity: .3; }
+  32% { opacity: .95; }
+  100% { transform: translate(var(--ns-exhaust-x, -10px), 2px) scale(1.25); opacity: .16; }
+}
+
+@keyframes ns-spark {
+  0%, 100% { transform: scale(.68); opacity: .54; }
+  38% { transform: scale(1.03); opacity: 1; }
+}
+
+@keyframes ns-light {
+  0%, 100% { opacity: .32; }
+  29%, 54% { opacity: .94; }
+}
+
+@keyframes ns-rain {
+  0% { transform: translate(5px, -5px); opacity: .25; }
+  44% { opacity: .9; }
+  100% { transform: translate(-5px, 9px); opacity: .25; }
+}
+
+@keyframes ns-turn {
+  to { transform: rotate(1turn); }
+}
+
+@keyframes ns-charge {
+  0%, 5%, 100% { transform: translateY(2px) scaleY(.55); opacity: .25; }
+  25%, 76% { transform: none; opacity: 1; }
+}
+
+@keyframes ns-bounce {
+  0%, 100% { transform: scale(1.04, .96); }
+  42% { transform: translateY(-9px) scale(.97, 1.03); }
+  70% { transform: none; }
+}
+
+@keyframes ns-float {
+  0% { transform: translateY(8px) scale(.7); opacity: .15; }
+  32% { opacity: 1; }
+  100% { transform: translateY(-12px) scale(1.06); opacity: .15; }
+}
+
+@keyframes ns-wave-hand {
+  0%, 100% { transform: rotate(-12deg); }
+  26%, 65% { transform: rotate(19deg); }
+  45% { transform: rotate(-5deg); }
+}
+
+@keyframes ns-bunting {
+  from { transform: skewX(-3deg) scaleY(.93); }
+  to { transform: skewX(3deg); }
+}
+
+@keyframes ns-coin {
+  0% { transform: translateY(-12px) scaleX(.8); opacity: .18; }
+  32% { opacity: 1; }
+  100% { transform: translateY(27px) scaleX(.54); opacity: 0; }
+}
+
+@keyframes ns-squeeze {
+  0%, 100% { transform: none; }
+  40% { transform: scale(.88, 1.02); }
+}
+
+@keyframes ns-point {
+  0%, 100% { transform: none; opacity: .7; }
+  52% { transform: translateY(var(--ns-arrow-step, 5px)); opacity: 1; }
+}
+
+@keyframes ns-power {
+  0%, 100% { opacity: 1; }
+  34% { opacity: .75; }
+  50%, 75% { opacity: .16; }
+}
+
+@keyframes ns-cruise {
+  0% { transform: translate(-16px, 2px); opacity: .35; }
+  20%, 75% { opacity: 1; }
+  100% { transform: translate(18px, -1px); opacity: .35; }
+}
+
+@keyframes ns-wake {
+  0% { transform: translateX(-6px); opacity: .2; }
+  50% { opacity: .95; }
+  100% { transform: translateX(9px); opacity: .2; }
+}
+
+@keyframes ns-hoist-cable {
+  to { transform: scaleY(.65217); }
+}
+
+@keyframes ns-hoist-load {
+  to { transform: translateY(-8px); }
+}
+
+/* B. 既有介面。光效置於元件內緣，裝飾層不處理輸入事件。 */
+[data-testid="midday-news-overlay"][data-breaking="true"] .modal-panel,
+[data-testid="news-card-midday"][data-breaking="true"],
+[data-testid="life-card-modal"] .modal-panel,
+[data-testid="stock-split-banner"] {
+  animation: ns-ui-pop 360ms cubic-bezier(.18, .72, .32, 1) both;
+}
+
+[data-testid="midday-news-overlay"][data-breaking="true"] .modal-panel,
+[data-testid="news-card-midday"][data-breaking="true"],
+.hud-cash-card,
+.stock-card--rise,
+[data-testid="stock-split-banner"],
+.summary-card--winner {
+  position: relative;
+}
+
+[data-testid="midday-news-overlay"][data-breaking="true"] .modal-panel::after,
+[data-testid="news-card-midday"][data-breaking="true"]::after,
+.seat-hero.table-seat--active .seat-hero__ring::after,
+.hud-cash-card--warn::after,
+.stock-card--rise::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+[data-testid="midday-news-overlay"][data-breaking="true"] .modal-panel::after,
+[data-testid="news-card-midday"][data-breaking="true"]::after {
+  box-shadow: inset 0 0 0 3px #B64F4280, inset 0 0 12px #C6513952;
+  animation: ns-ui-rim 480ms ease-out both;
+}
+
+.seat-hero.table-seat--active .seat-hero__ring {
+  animation: ns-ui-hero 400ms cubic-bezier(.2, .72, .36, 1) both;
+}
+
+.seat-hero.table-seat--active .seat-hero__ring::after {
+  box-shadow: inset 0 0 0 3px #EDBC66, inset 0 0 9px #EDBC6680;
+  animation: ns-ui-rim 480ms ease-out both;
+}
+
+.seat-hero__bubble {
+  transform-origin: left center;
+  animation: ns-ui-bubble 300ms cubic-bezier(.2, .7, .28, 1) both;
+}
+
+/* 把跳動放在卡內價格，既有交易按鈕維持原觸控範圍。 */
+.stock-card--rise,
+.stock-card--fall,
+.stock-card--trade,
+.hud-cash-card--warn {
+  animation: none;
+}
+
+.stock-card--rise .stock-card__price,
+.stock-card--trade .stock-card__price {
+  animation: ns-ui-price 330ms ease-out both;
+}
+
+.stock-card--fall .stock-card__price {
+  animation: ns-ui-shake 300ms ease-out both;
+}
+
+.stock-card--rise::after {
+  box-shadow: inset 0 0 0 2px #B64F4255, inset 0 0 14px #EDBC66B0;
+  animation: ns-ui-rim 470ms ease-out both;
+}
+
+.stock-card__flash {
+  animation: ns-ui-float 320ms ease-out both;
+}
+
+/* 現有交易標記可驅動現金回饋。若串接端另有金額變動事件，
+   可於現金卡短暫標記 data-cash-changed="true"，涵蓋股息與生活卡。 */
+.hud-cash-card[data-cash-changed="true"] [data-testid="cash-piggy"] {
+  animation: ns-ui-piggy 370ms ease-out both;
+}
+
+.hud-cash-card[data-cash-changed="true"] .hud-money-value {
+  animation: ns-ui-price 330ms ease-out both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trading-table:has(.stock-card--trade) .hud-cash-card [data-testid="cash-piggy"] {
+    animation: ns-ui-piggy 370ms ease-out both;
+  }
+
+  .trading-table:has(.stock-card--trade) .hud-cash-card .hud-money-value,
+  .trading-table:has(.hud-cash-card[data-cash-changed="true"]) [data-testid="hero-cash-pill"],
+  .trading-table:has(.stock-card--trade) [data-testid="hero-cash-pill"] {
+    animation: ns-ui-price 330ms ease-out both;
+  }
+}
+
+.hud-cash-card--warn::after {
+  box-shadow: inset 0 0 0 2px #B64F4280, inset 0 0 10px #C9814075;
+  animation: ns-ui-warning 2.8s ease-in-out infinite;
+}
+
+[data-testid="stock-split-banner"]::after,
+.summary-card--winner::after {
+  content: "";
+  position: absolute;
+  inset-block: 2px;
+  inset-inline: 2px 62%;
+  border-radius: inherit;
+  background: linear-gradient(105deg, transparent 10%, #FFE2A180 48%, transparent 88%);
+  opacity: 0;
+  pointer-events: none;
+  animation: ns-ui-sweep 420ms ease-out both;
+}
+
+.summary-sticker {
+  animation: ns-ui-stamp 320ms cubic-bezier(.25, .76, .35, 1) both;
+}
+
+.summary-card {
+  --ns-rank-delay: 0ms;
+  animation: ns-ui-podium 340ms ease-out var(--ns-rank-delay) both;
+}
+
+.summary-card:nth-child(2) { --ns-rank-delay: 44ms; }
+.summary-card:nth-child(3) { --ns-rank-delay: 88ms; }
+.summary-card:nth-child(4) { --ns-rank-delay: 132ms; }
+
+.summary-card--winner::after {
+  animation-duration: 380ms;
+  animation-delay: calc(32ms + var(--ns-rank-delay));
+}
+
+@keyframes ns-ui-pop {
+  0% { transform: translateY(3px); opacity: .72; }
+  65% { transform: translateY(-1px); }
+  100% { transform: none; opacity: 1; }
+}
+
+@keyframes ns-ui-rim {
+  0%, 100% { transform: scale(.98); opacity: 0; }
+  38% { transform: none; opacity: 1; }
+}
+
+@keyframes ns-ui-hero {
+  0% { transform: translateY(1px) scale(.94); }
+  58% { transform: translateY(-3px) scale(1.045); }
+  100% { transform: translateY(-1px); }
+}
+
+@keyframes ns-ui-bubble {
+  0% { transform: scaleX(.88); opacity: .54; }
+  70% { transform: scaleX(1.008); }
+  100% { transform: none; opacity: 1; }
+}
+
+@keyframes ns-ui-price {
+  0%, 100% { transform: none; }
+  42% { transform: translateY(-2px) scale(1.045); }
+}
+
+@keyframes ns-ui-shake {
+  0%, 100% { transform: none; }
+  28% { transform: translateX(-2px); }
+  58% { transform: translateX(1px); }
+}
+
+@keyframes ns-ui-float {
+  0% { transform: translateY(3px) scale(.94); opacity: .5; }
+  100% { transform: none; opacity: 1; }
+}
+
+@keyframes ns-ui-piggy {
+  0%, 100% { transform: none; }
+  28% { transform: rotate(-6deg) scale(.96); }
+  62% { transform: rotate(4deg); }
+}
+
+@keyframes ns-ui-warning {
+  0%, 100% { opacity: .28; }
+  50% { opacity: .72; }
+}
+
+@keyframes ns-ui-sweep {
+  0% { transform: translateX(0); opacity: 0; }
+  44% { opacity: .68; }
+  100% { transform: translateX(145%); opacity: 0; }
+}
+
+@keyframes ns-ui-stamp {
+  0% { transform: translateY(-3px) rotate(-5deg) scale(.86); opacity: .55; }
+  66% { transform: scale(1.025); }
+  100% { transform: none; opacity: 1; }
+}
+
+@keyframes ns-ui-podium {
+  from { transform: translateY(4px) scale(.985); opacity: .65; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .news-scene [class^="ns-"],
+  [data-testid="midday-news-overlay"][data-breaking="true"] .modal-panel,
+  [data-testid="midday-news-overlay"][data-breaking="true"] .modal-panel::after,
+  [data-testid="news-card-midday"][data-breaking="true"],
+  [data-testid="news-card-midday"][data-breaking="true"]::after,
+  .seat-hero.table-seat--active .seat-hero__ring,
+  .seat-hero.table-seat--active .seat-hero__ring::after,
+  .seat-hero__bubble,
+  .stock-card--rise .stock-card__price,
+  .stock-card--fall .stock-card__price,
+  .stock-card--trade .stock-card__price,
+  .stock-card--rise::after,
+  .stock-card__flash,
+  .hud-cash-card[data-cash-changed="true"] [data-testid="cash-piggy"],
+  .hud-cash-card[data-cash-changed="true"] .hud-money-value,
+  .hud-cash-card--warn::after,
+  [data-testid="stock-split-banner"],
+  [data-testid="stock-split-banner"]::after,
+  [data-testid="life-card-modal"] .modal-panel,
+  .summary-sticker,
+  .summary-card,
+  .summary-card--winner::after {
+    animation: none !important;
+  }
+
+  .hud-cash-card--warn::after,
+  [data-testid="midday-news-overlay"][data-breaking="true"] .modal-panel::after,
+  [data-testid="news-card-midday"][data-breaking="true"]::after,
+  .seat-hero.table-seat--active .seat-hero__ring::after,
+  .stock-card--rise::after {
+    opacity: .48;
+  }
+}

@@ -15,6 +15,7 @@ import {
   renderMusicSvg,
   renderSoundSvg,
   renderUiIcon,
+  renderVoiceSvg,
 } from '../icons.ts';
 
 export interface SavedGameSummary {
@@ -29,6 +30,7 @@ export interface SetupViewProps {
   readonly savedSummary: SavedGameSummary | null;
   readonly muted: boolean;
   readonly bgmMuted: boolean;
+  readonly voiceMuted: boolean;
   readonly readingMode: ReadingMode;
   readonly offlineReady: boolean;
   readonly onStartGame: (seats: readonly SeatConfig[], maxDays: GameLength) => void;
@@ -36,6 +38,7 @@ export interface SetupViewProps {
   readonly onClearSave: () => void;
   readonly onToggleMute: () => void;
   readonly onToggleBgm: () => void;
+  readonly onToggleVoice: () => void;
   readonly onToggleReadingMode: () => void;
   readonly onOpenRules: () => void;
 }
@@ -162,6 +165,10 @@ export class SetupView {
     }
     if (action === 'toggle-bgm') {
       this.props.onToggleBgm();
+      return;
+    }
+    if (action === 'toggle-voice') {
+      this.props.onToggleVoice();
       return;
     }
     if (action === 'toggle-reading-mode') {
@@ -450,6 +457,14 @@ export class SetupView {
             data-testid="btn-toggle-reading-mode"
             title="切換新聞快報為手動翻頁或自動倒數"
           >${renderUiIcon(this.props.readingMode === 'MANUAL' ? 'book' : 'bolt', 18)} ${this.props.readingMode === 'MANUAL' ? '手動翻頁' : '自動翻頁'}</button>
+          <button
+            type="button"
+            class="ksm-btn ksm-btn--icon"
+            data-action="toggle-voice"
+            data-testid="btn-toggle-voice"
+            aria-label="${this.props.voiceMuted ? '開啟新聞語音播報' : '關閉新聞語音播報'}"
+            title="${this.props.voiceMuted ? '主播語音播報：已關閉' : '主播語音播報：已開啟'}"
+          >${renderVoiceSvg(this.props.voiceMuted, 22)}</button>
           <button
             type="button"
             class="ksm-btn ksm-btn--icon"

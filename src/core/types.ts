@@ -34,7 +34,22 @@ export type EventCategory =
   | 'ECONOMY'
   | 'CORPORATE';
 
-export type MiddayBranchKind = 'ESCALATE' | 'REVERSAL' | 'SPILLOVER';
+export type MiddayBranchKind = 'ESCALATE' | 'REVERSAL' | 'SPILLOVER' | 'BREAKING';
+
+/** 12 組新聞動畫摘要場景代碼（與向量動態小劇場一一對應） */
+export type NewsSceneAnim =
+  | 'ship-trouble'
+  | 'rocket-launch'
+  | 'rocket-glitch'
+  | 'weather-storm'
+  | 'solar-shine'
+  | 'milk-boom'
+  | 'robo-expo'
+  | 'economy-boom'
+  | 'economy-tight'
+  | 'power-alert'
+  | 'policy-split'
+  | 'port-expand';
 
 export type SeatIndex = 0 | 1 | 2 | 3;
 export type SeatRole = 'HUMAN' | 'BOT_RABBIT' | 'BOT_BEAR' | 'BOT_TURTLE' | 'CLOSED';
@@ -415,6 +430,8 @@ export interface GameState {
   readonly currentEvent: MarketEvent | null;
   readonly currentMidday: MiddayFollowup | null;
   readonly usedEventIds: readonly string[];
+  /** 本局已播過之獨立盤中突發插播 ID（選填，維持舊 v3/v4 存檔相容） */
+  readonly usedBreakingIds?: readonly string[];
   /** 舊 v3 殘局不啟用事件鏈，保留原盤勢與抽選規則。 */
   readonly story: StoryProgress | null;
   /** 當日開盤 → 盤中 → 收盤白話文字新聞時間軸 */
@@ -508,6 +525,8 @@ export interface UserPreferences {
   readonly muted: boolean;
   /** 獨立背景音樂靜音開關（選填以相容既有 prefs:v3，預設 false 開啟） */
   readonly bgmMuted?: boolean;
+  /** 獨立新聞語音播報靜音開關（選填以相容既有 prefs:v3，預設 false 開啟） */
+  readonly voiceMuted?: boolean;
   /** 閱讀翻頁模式：預設 MANUAL（手動確認），可切換 AUTO（自動倒數） */
   readonly readingMode: ReadingMode;
   readonly lastSeats?: readonly SeatConfig[];

@@ -37,12 +37,13 @@ describe('第二階段 Step 3：兩日連續劇情', () => {
       expect(lead.followup.summary).toBe(definition.lead.summary);
       expect(lead.rng).toEqual(plain.rng);
       expect(lead.story).toEqual({ status: 'PENDING', chainId, startedDay: maxDays - 1 });
-      expect(drawMiddayNews(rng, event, maxDays, maxDays, { status: 'AVAILABLE' })).toEqual({
-        ...plain, story: { status: 'AVAILABLE' },
-      });
-      for (const story of [null, { status: 'COMPLETE' }] as const) {
-        expect(drawMiddayNews(rng, event, 1, maxDays, story)).toEqual({ ...plain, story });
-      }
+      const lastDayDraw = drawMiddayNews(rng, event, maxDays, maxDays, { status: 'AVAILABLE' });
+      expect(lastDayDraw.story).toEqual({ status: 'AVAILABLE' });
+      expect(lastDayDraw.followup.kind === 'BREAKING' || lastDayDraw.followup.id === plain.followup.id).toBe(true);
+      expect(drawMiddayNews(rng, event, 1, maxDays, null)).toEqual({ ...plain, story: null });
+      const completeDraw = drawMiddayNews(rng, event, 1, maxDays, { status: 'COMPLETE' });
+      expect(completeDraw.story).toEqual({ status: 'COMPLETE' });
+      expect(completeDraw.followup.kind === 'BREAKING' || completeDraw.followup.id === plain.followup.id).toBe(true);
 
       const found = new Set<string>();
       for (let seed = 0; seed < 64; seed += 1) {
@@ -69,8 +70,25 @@ describe('第二階段 Step 3：兩日連續劇情', () => {
   });
 
   it('待續與隔日頭條可重載，盤面模擬與正式狀態機共用種子結果', () => {
-    const seed = 107;
     const maxDays = 5;
+    // 動態尋找第一個在第 2 天觸發兩日事件鏈的種子（不綁死固定事件庫大小）
+    const foundChain = Array.from({ length: 600 }, (_, i) => i + 1)
+      .map((candidateSeed) => {
+        const sim = simulateMarketSeries(candidateSeed, maxDays);
+        const day3 = sim.days[2];
+        return day3?.eventId.startsWith('STORY_')
+          ? { seed: candidateSeed, outcomeId: day3.eventId }
+          : null;
+      })
+      .find((item) => item !== null);
+    expect(foundChain).toBeDefined();
+    const seed = foundChain!.seed;
+    const expectedOutcomeId = foundChain!.outcomeId;
+    const expectedChainId = chains.find((cid) =>
+      MARKET_STORIES[cid].outcomes.some((o) => o.value.id === expectedOutcomeId),
+    )!;
+    const wrongChainId = chains.find((cid) => cid !== expectedChainId)!;
+
     let state = apply(createSetupState(seed), {
       type: 'START_GAME', seats: DEFAULT_SEATS.slice(0, 1), seed, maxDays,
     });
@@ -92,11 +110,11 @@ describe('第二階段 Step 3：兩日連續劇情', () => {
     state = apply(state, { type: 'CONFIRM_CLOSE_SETTLE', expectedSeq: state.actionSeq });
     const pending = finishTradingDay(state);
     expect(pending.day).toBe(2);
-    expect(pending.story).toEqual({ status: 'PENDING', chainId: 'PORT_REOPENING', startedDay: 2 });
+    expect(pending.story).toEqual({ status: 'PENDING', chainId: expectedChainId, startedDay: 2 });
     expect(pending.currentEvent?.storyChainId).toBeUndefined();
-    expect(isValidGameState({ ...pending, story: { ...pending.story, chainId: 'ROCKET_ORDER' } }))
+    expect(isValidGameState({ ...pending, story: { ...pending.story, chainId: wrongChainId } }))
       .toBe(false);
-    for (const { value } of MARKET_STORIES.PORT_REOPENING.outcomes) {
+    for (const { value } of MARKET_STORIES[expectedChainId].outcomes) {
       expect(pending.newsFeed.every((item) => item.headline !== value.headline)).toBe(true);
     }
 
@@ -117,7 +135,7 @@ describe('第二階段 Step 3：兩日連續劇情', () => {
     const resumed = apply(roundTrip(pending), nextDay);
     expect(resumed).toEqual(expected);
     expect(resumed.day).toBe(3);
-    expect(resumed.currentEvent?.id).toBe('STORY_PORT_OPEN');
+    expect(resumed.currentEvent?.id).toBe(expectedOutcomeId);
     expect(resumed.story).toEqual({ status: 'COMPLETE' });
     expect(roundTrip(resumed)).toEqual(resumed);
     expect(transition(resumed, nextDay).ok).toBe(false);
@@ -127,7 +145,7 @@ describe('第二階段 Step 3：兩日連續劇情', () => {
     const short = runGameHeadless(DEFAULT_SEATS, seed, { maxDays });
     const market = simulateMarketSeries(seed, maxDays);
     expect(short.usedEventIds).toEqual(market.days.map((day) => day.eventId));
-    expect(short.usedEventIds.filter((id) => id.startsWith('STORY_'))).toEqual(['STORY_PORT_OPEN']);
+    expect(short.usedEventIds.filter((id) => id.startsWith('STORY_'))).toEqual([expectedOutcomeId]);
     expect(runGameHeadless(DEFAULT_SEATS, seed, { maxDays, storiesEnabled: false }).usedEventIds)
       .not.toContain('STORY_PORT_OPEN');
   });

@@ -326,6 +326,7 @@ function enterMiddayNews(baseState: GameState): TransitionResult {
     baseState.day,
     baseState.maxDays,
     baseState.story,
+    baseState.usedBreakingIds ?? [],
   );
   const middayRes = settleSessionPrices(
     baseState.stocks,
@@ -382,6 +383,10 @@ function enterMiddayNews(baseState: GameState): TransitionResult {
     players: updatedPlayers,
     activePlayerIndex: 0,
     stocks: splitRes.stocks,
+    usedBreakingIds:
+      drawn.followup.kind === 'BREAKING'
+        ? [...(baseState.usedBreakingIds ?? []), drawn.followup.id]
+        : baseState.usedBreakingIds,
     currentMidday: drawn.followup,
     story: drawn.story,
     newsFeed: [...baseState.newsFeed, middayFeedItem],

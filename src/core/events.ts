@@ -1,5 +1,6 @@
 import { GAME_CONFIG, STOCK_ORDER } from './config.ts';
-import { pickOne, pickWeighted } from './rng.ts';
+import { EXTRA_MARKET_EVENTS, MIDDAY_BREAKING_EVENTS } from './eventsExtra.ts';
+import { nextFloat, pickOne, pickWeighted } from './rng.ts';
 import { MARKET_STORIES } from './storyEvents.ts';
 import type {
   MarketEvent,
@@ -17,11 +18,12 @@ import type {
 const STORY_CHAIN_IDS = Object.keys(MARKET_STORIES) as StoryChainId[];
 
 /**
- * 24 則 Q 版白話原創新聞事件劇本（六大分類每類精準 4 則；三種盤勢傾向 BULL / NEUTRAL / BEAR 各精準 8 則）
+ * 基礎 24 則 Q 版白話原創新聞事件劇本（E01～E24），與 EXTRA_MARKET_EVENTS（E25～E48）合併為 48 則完整主新聞庫
+ * - 六大分類每類精準 8 則；三種盤勢傾向 BULL / NEUTRAL / BEAR 各精準 16 則；四位主播各精準 12 則
  * - 所有文案 100% 國小中高年級白話，絕不出現大人股市術語（做多/做空/偏多/偏空/利多/利空/除息/停損等）
  * - 每則事件皆含 3 個盤中分支（ESCALATE 擴大 / REVERSAL 轉折 / SPILLOVER 連鎖），依故事線索採差異化權重
  */
-export const MARKET_EVENTS: readonly MarketEvent[] = [
+const BASE_MARKET_EVENTS: readonly MarketEvent[] = [
   // ===================== 1. INTERNATIONAL（國際：4 則｜1 BULL, 2 NEUTRAL, 1 BEAR） =====================
   {
     id: 'E01',
@@ -1475,6 +1477,14 @@ export const MARKET_EVENTS: readonly MarketEvent[] = [
   },
 ];
 
+/** 48 則完整主新聞庫（E01～E48，六大分類各 8 則，BULL/NEUTRAL/BEAR 各 16 則） */
+export const MARKET_EVENTS: readonly MarketEvent[] = [
+  ...BASE_MARKET_EVENTS,
+  ...EXTRA_MARKET_EVENTS,
+];
+
+export { MIDDAY_BREAKING_EVENTS };
+
 /**
  * 單層新聞氣象權重池（總權重嚴格 = 100，無額外市場雜訊）
  * - SUNNY（好消息）下 P(delta <= 0) 全數精準設計為 13.0%（10%～15% 正中央）
@@ -1708,6 +1718,18 @@ export function drawMiddayFollowup(
   return { followup, rng: nextRng };
 }
 
+/** 不放回抽出一則獨立盤中突發插播（B01～B12，用盡自動重置全池） */
+export function drawMiddayBreaking(
+  rng: RngState,
+  usedEventIds: readonly string[] = [],
+): { readonly followup: MiddayFollowup; readonly rng: RngState } {
+  const usedSet = new Set(usedEventIds);
+  const remaining = MIDDAY_BREAKING_EVENTS.filter((item) => !usedSet.has(item.id));
+  const candidates = remaining.length > 0 ? remaining : MIDDAY_BREAKING_EVENTS;
+  const [followup, nextRng] = pickOne(rng, candidates);
+  return { followup, rng: nextRng };
+}
+
 /** 續篇佔隔日頭條一次抽選，沒有待續故事就照常從主池抽。 */
 export function drawOpeningEvent(
   rng: RngState,
@@ -1727,28 +1749,49 @@ export function drawOpeningEvent(
   return { ...drawDailyEvent(rng, usedEventIds, tone), story };
 }
 
-/** 先抽出已發生的盤中快訊，再記錄明早要追蹤的題目。此時不抽結局。 */
+/**
+ * 先抽出已發生的盤中快訊，再記錄明早要追蹤的題目（此時不抽結局）。
+ * - 若未觸發兩日事件鏈且非續篇結局日（且為新版 v4 局 story !== null），
+ *   以 GAME_CONFIG.middayBreakingChance 機率改抽獨立「盤中突發插播」，打破背題感。
+ */
 export function drawMiddayNews(
   rng: RngState,
   event: MarketEvent,
   day: number,
   maxDays: number,
   story: StoryProgress | null,
+  usedEventIds: readonly string[] = [],
 ): { readonly followup: MiddayFollowup; readonly rng: RngState; readonly story: StoryProgress | null } {
   const drawn = drawMiddayFollowup(rng, event);
-  if (story?.status !== 'AVAILABLE' || day >= maxDays) {
+
+  // 1. 優先保留兩日事件鏈觸發分支（不讓獨立突發插播打斷故事線）
+  if (story?.status === 'AVAILABLE' && day < maxDays) {
+    const chainId = STORY_CHAIN_IDS.find((id) => {
+      const definition = MARKET_STORIES[id];
+      return definition.triggerEventId === event.id && definition.triggerBranchId === drawn.followup.id;
+    });
+    if (chainId) {
+      return {
+        ...drawn,
+        followup: { ...drawn.followup, ...MARKET_STORIES[chainId].lead },
+        story: { status: 'PENDING', chainId, startedDay: day },
+      };
+    }
+  }
+
+  // 2. 舊 v3 遷移局（story === null）或兩日故事結局日不插播，維持原有規則零漂移
+  if (story === null || event.storyChainId || MIDDAY_BREAKING_EVENTS.length === 0) {
     return { ...drawn, story };
   }
-  const chainId = STORY_CHAIN_IDS.find((id) => {
-    const definition = MARKET_STORIES[id];
-    return definition.triggerEventId === event.id && definition.triggerBranchId === drawn.followup.id;
-  });
-  if (!chainId) return { ...drawn, story };
-  return {
-    ...drawn,
-    followup: { ...drawn.followup, ...MARKET_STORIES[chainId].lead },
-    story: { status: 'PENDING', chainId, startedDay: day },
-  };
+
+  // 3. 依固定機率抽選獨立盤中突發插播
+  const [roll, rollRng] = nextFloat(drawn.rng);
+  if (roll < GAME_CONFIG.middayBreakingChance) {
+    const breaking = drawMiddayBreaking(rollRng, usedEventIds);
+    return { followup: breaking.followup, rng: breaking.rng, story };
+  }
+
+  return { followup: drawn.followup, rng: rollRng, story };
 }
 
 /**
@@ -1756,6 +1799,7 @@ export function drawMiddayNews(
  * 1. 若事件明確指定 closeBiasByStock 優先採用
  * 2. 否則依盤中分支類型收斂：
  *    - ESCALATE（擴大）：延續盤中氣象
+ *    - BREAKING（獨立突發插播）：突發插播直接帶動盤中 SUNNY / STORMY 標的延續至尾盤，其餘轉 CLOUDY 消化
  *    - SPILLOVER（連鎖）：盤中受波及（氣象改變）之標的延續盤中，其餘轉 CLOUDY 整理
  *    - REVERSAL（轉折）或無盤中：盤中仍維持 STORMY 者持續承壓，其餘轉 CLOUDY 消化
  */
@@ -1772,7 +1816,7 @@ export function resolveCloseWeather(
       return [stockId, 'CLOUDY'];
     }
     const middayWeather = midday.weatherByStock[stockId];
-    if (midday.kind === 'ESCALATE') {
+    if (midday.kind === 'ESCALATE' || midday.kind === 'BREAKING') {
       return [stockId, middayWeather];
     }
     if (midday.kind === 'SPILLOVER') {

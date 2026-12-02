@@ -531,7 +531,12 @@ export function clearSavedGame(storage: StorageLike | null = getDefaultStorage()
 export function loadUserPreferences(
   storage: StorageLike | null = getDefaultStorage(),
 ): UserPreferences {
-  const defaults: UserPreferences = { muted: false, bgmMuted: false, readingMode: 'MANUAL' };
+  const defaults: UserPreferences = {
+    muted: false,
+    bgmMuted: false,
+    voiceMuted: false,
+    readingMode: 'MANUAL',
+  };
   if (!storage) return defaults;
   try {
     const raw = storage.getItem(GAME_CONFIG.prefsKey);
@@ -540,6 +545,7 @@ export function loadUserPreferences(
     if (!isRecord(parsed)) return defaults;
     const muted = typeof parsed.muted === 'boolean' ? parsed.muted : false;
     const bgmMuted = typeof parsed.bgmMuted === 'boolean' ? parsed.bgmMuted : false;
+    const voiceMuted = typeof parsed.voiceMuted === 'boolean' ? parsed.voiceMuted : false;
     const readingMode: ReadingMode =
       typeof parsed.readingMode === 'string' && VALID_READING_MODES.has(parsed.readingMode)
         ? (parsed.readingMode as ReadingMode)
@@ -548,8 +554,8 @@ export function loadUserPreferences(
       ? (parsed.lastSeats as UserPreferences['lastSeats'])
       : undefined;
     return lastSeats
-      ? { muted, bgmMuted, readingMode, lastSeats }
-      : { muted, bgmMuted, readingMode };
+      ? { muted, bgmMuted, voiceMuted, readingMode, lastSeats }
+      : { muted, bgmMuted, voiceMuted, readingMode };
   } catch {
     return defaults;
   }

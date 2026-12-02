@@ -127,6 +127,7 @@ export class GameAudioEngine {
   private bgmGain: GainNode | null = null;
   private bgmLoading = false;
   private bgmFailed = false;
+  private bgmDucked = false;
   private fallbackCount = 0;
 
   private readonly handleVisibilityBound: () => void;
@@ -174,6 +175,21 @@ export class GameAudioEngine {
   public toggleMuted(): boolean {
     this.muted = !this.muted;
     return this.muted;
+  }
+
+  /** 主播開口播報新聞時柔和壓低背景音樂（Audio Ducking），結束後自動升回 */
+  public setBgmDucking(ducked: boolean): void {
+    this.bgmDucked = ducked;
+    if (!this.ctx || !this.bgmGain || this.ctx.state === 'closed') return;
+    try {
+      const targetGain = ducked ? 0.15 : 0.55;
+      const now = this.ctx.currentTime;
+      this.bgmGain.gain.cancelScheduledValues(now);
+      this.bgmGain.gain.setValueAtTime(this.bgmGain.gain.value, now);
+      this.bgmGain.gain.linearRampToValueAtTime(targetGain, now + 0.18);
+    } catch {
+      // 靜默容錯
+    }
   }
 
   public isBgmMuted(): boolean {
@@ -330,8 +346,9 @@ export class GameAudioEngine {
       if (this.ctx.state === 'closed') return;
 
       const gain = this.ctx.createGain();
+      const targetGain = this.bgmDucked ? 0.15 : 0.55;
       gain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(0.55, this.ctx.currentTime + 0.35);
+      gain.gain.linearRampToValueAtTime(targetGain, this.ctx.currentTime + 0.35);
       gain.connect(this.ctx.destination);
 
       const source = this.ctx.createBufferSource();

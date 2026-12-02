@@ -9,7 +9,12 @@ import type {
   WeatherType,
 } from '../../src/core/types.ts';
 import { STOCK_DEFINITIONS } from '../../src/core/stocks.ts';
-import { MARKET_EVENTS, SESSION_DELTA_POOLS } from '../../src/core/events.ts';
+import {
+  drawMiddayNews,
+  MARKET_EVENTS,
+  MIDDAY_BREAKING_EVENTS,
+  SESSION_DELTA_POOLS,
+} from '../../src/core/events.ts';
 import { simulateMarketSeries } from '../../src/core/marketEngine.ts';
 
 const ALL_STARS: readonly VolatilityStars[] = [1, 2, 3];
@@ -35,8 +40,8 @@ function calcStdDev(values: readonly number[]): number {
   return Math.sqrt(sumSq / values.length);
 }
 
-describe('Gate A（v4）：六大新聞分類、24 則主新聞、快局與雙週局三段走勢', () => {
-  it('靜態契約檢核：5 檔股票名稱 ≤ 5 字、24 則事件六大分類各 4 則且 BULL/NEUTRAL/BEAR 各 8 則、☀️ 理論 P(Δ≤0) ∈ [10%, 15%]', () => {
+describe('Gate A（v4）：六大新聞分類、48 則主新聞、12 則獨立突發插播、快局與雙週局三段走勢', () => {
+  it('靜態契約檢核：5 檔股票名稱 ≤ 5 字、48 則事件六大分類各 8 則且 BULL/NEUTRAL/BEAR 各 16 則、12 則獨立插播零禁詞、☀️ 理論 P(Δ≤0) ∈ [10%, 15%]', () => {
     expect(STOCK_ORDER).toEqual(['MILK', 'SOLAR', 'SHIP', 'ROBO', 'ROCKET']);
     for (const stockId of STOCK_ORDER) {
       const def = STOCK_DEFINITIONS[stockId];
@@ -49,8 +54,16 @@ describe('Gate A（v4）：六大新聞分類、24 則主新聞、快局與雙�
       expect(def.dividendPerShare % GAME_CONFIG.priceStep).toBe(0);
     }
 
-    // 24 則原創事件，6 大分類每類精準 4 則，BULL/NEUTRAL/BEAR 各精準 8 則
-    expect(MARKET_EVENTS.length).toBe(24);
+    // 48 則原創事件，6 大分類每類精準 8 則，BULL/NEUTRAL/BEAR 各精準 16 則
+    expect(MARKET_EVENTS.length).toBe(48);
+    expect(new Set(MARKET_EVENTS.map((e) => e.id)).size).toBe(48);
+    expect(MIDDAY_BREAKING_EVENTS.length).toBe(12);
+    expect(new Set(MIDDAY_BREAKING_EVENTS.map((b) => b.id)).size).toBe(12);
+
+    const forbiddenTerms = [
+      '做多', '做空', '偏多', '偏空', '多頭', '空頭', '利多', '利空',
+      '除息', '最大回撤', '停損', '均價', '未實現', '獲利了結',
+    ];
     const countByCat: Record<EventCategory, number> = {
       INTERNATIONAL: 0,
       DISASTER: 0,
@@ -74,12 +87,20 @@ describe('Gate A（v4）：六大新聞分類、24 則主新聞、快局與雙�
       countByTone[ev.marketTone] += 1;
       expect(ev.headline.length).toBeGreaterThan(0);
       expect(ev.summary.length).toBeGreaterThan(0);
-      expect(ev.middayBranches.length).toBeGreaterThanOrEqual(2);
-      expect(ev.middayBranches.length).toBeLessThanOrEqual(3);
+      expect(ev.middayBranches.length).toBe(3);
+
+      for (const term of forbiddenTerms) {
+        expect(ev.headline).not.toContain(term);
+        expect(ev.summary).not.toContain(term);
+      }
 
       for (const branch of ev.middayBranches) {
         expect(['ESCALATE', 'REVERSAL', 'SPILLOVER']).toContain(branch.kind);
         expect(branch.weight).toBeGreaterThan(0);
+        for (const term of forbiddenTerms) {
+          expect(branch.headline).not.toContain(term);
+          expect(branch.summary).not.toContain(term);
+        }
         for (const stockId of STOCK_ORDER) {
           expect(ALL_WEATHERS).toContain(branch.weatherByStock[stockId]);
         }
@@ -92,16 +113,48 @@ describe('Gate A（v4）：六大新聞分類、24 則主新聞、快局與雙�
       }
     }
 
-    for (const cat of ALL_CATEGORIES) {
-      expect(countByCat[cat]).toBe(4);
+    for (const breaking of MIDDAY_BREAKING_EVENTS) {
+      expect(breaking.kind).toBe('BREAKING');
+      expect(breaking.headline.length).toBeGreaterThan(0);
+      expect(breaking.summary.length).toBeGreaterThan(0);
+      for (const term of forbiddenTerms) {
+        expect(breaking.headline).not.toContain(term);
+        expect(breaking.summary).not.toContain(term);
+      }
+      for (const stockId of STOCK_ORDER) {
+        expect(ALL_WEATHERS).toContain(breaking.weatherByStock[stockId]);
+      }
     }
-    expect(countByTone).toEqual({ BULL: 8, NEUTRAL: 8, BEAR: 8 });
 
-    // 每檔股票在 18 則早盤新聞皆具三種氣象覆蓋（每種至少 3 次）
+    for (const cat of ALL_CATEGORIES) {
+      expect(countByCat[cat]).toBe(8);
+    }
+    expect(countByTone).toEqual({ BULL: 16, NEUTRAL: 16, BEAR: 16 });
+
+    // 每檔股票在 48 則早盤新聞皆具三種氣象覆蓋（每種至少 6 次）
     for (const stockId of STOCK_ORDER) {
       for (const w of ALL_WEATHERS) {
-        expect(openWeatherCount[stockId][w]).toBeGreaterThanOrEqual(3);
+        expect(openWeatherCount[stockId][w]).toBeGreaterThanOrEqual(6);
       }
+    }
+
+    // 驗證獨立盤中突發插播：新版 v4 局觸發比例落於合理區間 [15%, 30%]，且舊 v3 遷移局（story=null）為 0%
+    let rngNew = createRng(20261202);
+    let breakingHits = 0;
+    const sampleEvent = MARKET_EVENTS[0]!;
+    for (let i = 0; i < 400; i += 1) {
+      const drawn = drawMiddayNews(rngNew, sampleEvent, 1, 10, { status: 'AVAILABLE' }, []);
+      rngNew = drawn.rng;
+      if (drawn.followup.kind === 'BREAKING') breakingHits += 1;
+    }
+    expect(breakingHits / 400).toBeGreaterThanOrEqual(0.15);
+    expect(breakingHits / 400).toBeLessThanOrEqual(0.30);
+
+    let rngLegacy = createRng(20261202);
+    for (let i = 0; i < 60; i += 1) {
+      const drawn = drawMiddayNews(rngLegacy, sampleEvent, 1, 10, null, []);
+      rngLegacy = drawn.rng;
+      expect(drawn.followup.kind).not.toBe('BREAKING');
     }
 
     // 檢核 OPEN / MIDDAY / CLOSE 全部 27 組權重池

@@ -329,6 +329,13 @@ export function selectMarketFlavor(input: MarketFlavorInput): MarketFlavorResult
         { id: 'mk-ms-3', text: '這波消息不只一家有感，要換股嗎？' },
         { id: 'mk-ms-4', text: '新主角加入戰局，想買、賣或先等等？' },
       ];
+    } else if (middayBranchKind === 'BREAKING') {
+      pool = [
+        { id: 'mk-mb-1', text: '緊急插播！盤中突然傳來新消息！' },
+        { id: 'mk-mb-2', text: '剛收到突發快訊，這跟早上不一樣喔！' },
+        { id: 'mk-mb-3', text: '插播新聞來了，快看看哪些公司受影響！' },
+        { id: 'mk-mb-4', text: '意外突發消息登場，你想怎麼應變？' },
+      ];
     } else {
       pool = [
         { id: 'mk-me-1', text: '消息越燒越大，你要加碼還是先收手？' },

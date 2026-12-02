@@ -572,6 +572,7 @@ describe('Gate C-3：強關防刷新聞改單、Hydrator 冪等與 v4 存檔隔�
     expect(loadUserPreferences(storage)).toEqual({
       muted: true,
       bgmMuted: false,
+      voiceMuted: false,
       readingMode: 'AUTO',
     });
 

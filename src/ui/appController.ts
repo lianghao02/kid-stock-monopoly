@@ -3,6 +3,7 @@
  */
 
 import { DEFAULT_SEATS, GAME_CONFIG, PHASE_TIMINGS_MS } from '../core/config.ts';
+import { resolveAnchorId } from '../core/flavorCopy.ts';
 import { createSetupState, hydrateState, transition } from '../core/stateMachine.ts';
 import { STOCK_DEFINITIONS } from '../core/stocks.ts';
 import type {
@@ -16,6 +17,7 @@ import type {
 } from '../core/types.ts';
 import { GameAudioEngine } from '../platform/audio.ts';
 import { initPwaSupport } from '../platform/pwa.ts';
+import { NewsVoiceAnnouncer } from '../platform/voice.ts';
 import {
   clearSavedGame,
   loadGameState,
@@ -89,6 +91,8 @@ export class AppController {
   private readonly toastEl: HTMLElement;
 
   private readonly audio: GameAudioEngine;
+  private readonly voice: NewsVoiceAnnouncer;
+  private cleanupVoiceListener: (() => void) | null = null;
   private cleanupPwa: (() => void) | null = null;
 
   private state: GameState;
@@ -118,6 +122,14 @@ export class AppController {
     // 1. 載入使用者偏好與殘局，必要時遷移 v3。
     const prefs = loadUserPreferences();
     this.audio = new GameAudioEngine(prefs.muted, prefs.bgmMuted ?? false);
+    this.voice = new NewsVoiceAnnouncer(prefs.voiceMuted ?? false, (ducked) => {
+      this.audio.setBgmDucking(ducked);
+    });
+    this.cleanupVoiceListener = this.voice.subscribe(() => {
+      if (this.overlayModals) {
+        this.overlayModals.update(this.buildOverlayProps());
+      }
+    });
     this.readingMode = prefs.readingMode;
     this.lastSeats =
       prefs.lastSeats && prefs.lastSeats.length === 4 ? prefs.lastSeats : DEFAULT_SEATS;
@@ -205,6 +217,9 @@ export class AppController {
     this.destroyActiveScreen();
     this.tradeModal.destroy();
     this.overlayModals.destroy();
+    this.cleanupVoiceListener?.();
+    this.cleanupVoiceListener = null;
+    this.voice.dispose();
     this.audio.dispose();
     this.cleanupPwa?.();
     this.cleanupPwa = null;
@@ -284,6 +299,9 @@ export class AppController {
     if (this.state.phase !== prevPhase || this.state.actionSeq !== prevSeq) {
       this.clearPhaseTimer();
     }
+    if (this.state.phase !== prevPhase) {
+      this.voice.stop();
+    }
 
     for (const effect of res.effects) {
       switch (effect.type) {
@@ -347,6 +365,12 @@ export class AppController {
 
     this.renderAll();
     this.schedulePhaseTimer();
+    if (
+      this.state.phase !== prevPhase &&
+      (this.state.phase === 'OPEN_NEWS' || this.state.phase === 'MIDDAY_NEWS')
+    ) {
+      this.announceCurrentNews(false);
+    }
     return true;
   }
 
@@ -414,12 +438,7 @@ export class AppController {
   private handleStartGame(seats: readonly SeatConfig[], maxDays: GameLength): void {
     this.audio.unlock();
     this.lastSeats = seats.map((s) => ({ ...s }));
-    saveUserPreferences({
-      muted: this.audio.isMuted(),
-      bgmMuted: this.audio.isBgmMuted(),
-      readingMode: this.readingMode,
-      lastSeats: this.lastSeats,
-    });
+    this.persistPrefs();
     this.rulesOpen = false;
     this.selectedStockId = null;
     this.stockFeedback = null;
@@ -466,15 +485,40 @@ export class AppController {
     this.renderAll();
   }
 
-  private handleToggleMute(): void {
-    this.audio.unlock();
-    const muted = this.audio.toggleMuted();
+  private persistPrefs(): void {
     saveUserPreferences({
-      muted,
+      muted: this.audio.isMuted(),
       bgmMuted: this.audio.isBgmMuted(),
+      voiceMuted: this.voice.isMuted(),
       readingMode: this.readingMode,
       lastSeats: this.lastSeats,
     });
+  }
+
+  private announceCurrentNews(force: boolean): void {
+    const ev = this.state.currentEvent;
+    if (!ev) return;
+    const anchorId = resolveAnchorId(ev.anchorId, ev.anchorAnimal);
+    if (this.state.phase === 'OPEN_NEWS') {
+      this.voice.speak(
+        { id: ev.id, text: `${ev.headline}。${ev.summary}`, anchorId },
+        { force },
+      );
+      return;
+    }
+    if (this.state.phase === 'MIDDAY_NEWS' && this.state.currentMidday) {
+      const m = this.state.currentMidday;
+      this.voice.speak(
+        { id: m.id, text: `${m.headline}。${m.summary}`, anchorId },
+        { force },
+      );
+    }
+  }
+
+  private handleToggleMute(): void {
+    this.audio.unlock();
+    const muted = this.audio.toggleMuted();
+    this.persistPrefs();
     if (!muted) {
       this.audio.play('CLICK');
     }
@@ -483,26 +527,35 @@ export class AppController {
 
   private handleToggleBgm(): void {
     this.audio.unlock();
-    const bgmMuted = this.audio.toggleBgmMuted();
-    saveUserPreferences({
-      muted: this.audio.isMuted(),
-      bgmMuted,
-      readingMode: this.readingMode,
-      lastSeats: this.lastSeats,
-    });
+    this.audio.toggleBgmMuted();
+    this.persistPrefs();
     this.audio.play('CLICK');
     this.renderAll();
+  }
+
+  private handleToggleVoice(): void {
+    this.audio.unlock();
+    this.voice.toggleMuted();
+    this.persistPrefs();
+    this.audio.play('CLICK');
+    this.renderAll();
+  }
+
+  private handleReplayVoice(): void {
+    this.audio.unlock();
+    if (this.voice.isSpeaking()) {
+      this.voice.stop();
+      this.overlayModals.update(this.buildOverlayProps());
+      return;
+    }
+    this.announceCurrentNews(true);
+    this.overlayModals.update(this.buildOverlayProps());
   }
 
   private handleToggleReadingMode(): void {
     this.audio.unlock();
     this.readingMode = this.readingMode === 'MANUAL' ? 'AUTO' : 'MANUAL';
-    saveUserPreferences({
-      muted: this.audio.isMuted(),
-      bgmMuted: this.audio.isBgmMuted(),
-      readingMode: this.readingMode,
-      lastSeats: this.lastSeats,
-    });
+    this.persistPrefs();
     this.audio.play('CLICK');
     this.renderAll();
     this.schedulePhaseTimer();
@@ -511,6 +564,7 @@ export class AppController {
   private handleOpenRules(): void {
     this.rulesOpen = true;
     this.clearPhaseTimer();
+    this.voice.stop();
     this.audio.play('CLICK');
     this.overlayModals.update(this.buildOverlayProps());
   }
@@ -600,6 +654,8 @@ export class AppController {
       rulesOpen: this.rulesOpen,
       muted: this.audio.isMuted(),
       bgmMuted: this.audio.isBgmMuted(),
+      voiceMuted: this.voice.isMuted(),
+      voiceSpeaking: this.voice.isSpeaking(),
       readingMode: this.readingMode,
       onConfirmOpenNews: () => {
         this.dispatch({ type: 'CONFIRM_OPEN_NEWS', expectedSeq: this.state.actionSeq });
@@ -623,6 +679,8 @@ export class AppController {
       onCloseRules: () => this.handleCloseRules(),
       onToggleMute: () => this.handleToggleMute(),
       onToggleBgm: () => this.handleToggleBgm(),
+      onToggleVoice: () => this.handleToggleVoice(),
+      onReplayVoice: () => this.handleReplayVoice(),
       onToggleReadingMode: () => this.handleToggleReadingMode(),
       onResetToSetup: () => this.handleResetToSetup(),
     };
@@ -664,6 +722,7 @@ export class AppController {
         savedSummary: this.getSavedSummary(),
         muted: this.audio.isMuted(),
         bgmMuted: this.audio.isBgmMuted(),
+        voiceMuted: this.voice.isMuted(),
         readingMode: this.readingMode,
         offlineReady: this.offlineReady,
         onStartGame: (seats: readonly SeatConfig[], maxDays: GameLength) => this.handleStartGame(seats, maxDays),
@@ -671,6 +730,7 @@ export class AppController {
         onClearSave: () => this.handleClearSave(),
         onToggleMute: () => this.handleToggleMute(),
         onToggleBgm: () => this.handleToggleBgm(),
+        onToggleVoice: () => this.handleToggleVoice(),
         onToggleReadingMode: () => this.handleToggleReadingMode(),
         onOpenRules: () => this.handleOpenRules(),
       };

@@ -28,6 +28,8 @@ export const GAME_CONFIG = {
   piggyInterestHighAmount: 20,
   /** 5 天盤勢段內同向新聞抽選權重（異向維持 1，依 1,000 局模擬校準） */
   regimeMatchWeight: 4,
+  /** 盤中獨立突發插播機率（不干擾兩日事件鏈與舊 v3 遷移局） */
+  middayBreakingChance: 0.22,
   /** 收盤總資產低於初始資金 70%（< 700 元）計為重挫日 */
   distressedAssetRatio: 0.7,
   /** 總報酬率 <= -25% 判定為嚴重虧損／爆倉 */

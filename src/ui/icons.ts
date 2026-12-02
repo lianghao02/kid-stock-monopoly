@@ -72,6 +72,8 @@ export function getBranchKindMeta(kind: MiddayBranchKind): {
       return { label: '事情有轉折', emoji: '🔄' };
     case 'SPILLOVER':
       return { label: '影響到別家', emoji: '🌊' };
+    case 'BREAKING':
+      return { label: '突發插播', emoji: '🚨' };
   }
 }
 
@@ -218,6 +220,14 @@ export function renderMusicSvg(bgmMuted: boolean, size = 22): string {
     return `<svg class="ui-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M3 3l18 18"/></svg>`;
   }
   return `<svg class="ui-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`;
+}
+
+/** 主播語音播報獨立開關圖示（麥克風開／關） */
+export function renderVoiceSvg(voiceMuted: boolean, size = 22): string {
+  if (voiceMuted) {
+    return `<svg class="ui-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4m-3 0h6"/><path d="M3 3l18 18"/></svg>`;
+  }
+  return `<svg class="ui-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4m-3 0h6"/></svg>`;
 }
 
 /** 撲滿插圖（現金 < 200 自動切換瘦瘦冒汗撲滿） */

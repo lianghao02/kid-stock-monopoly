@@ -3,7 +3,7 @@
 ## 核心元資料 (Metadata)
 - **Repository**：`lianghao02/kid-stock-monopoly`
 - **Branch**：`main`
-- **Commit SHA**：`7606e1ecc39f913720fc94b9d0af5b8298406d15`
+- **Commit SHA**：`efebca2`（本輪 48 則主新聞＋12 則獨立盤中突發插播位於工作目錄待確認提交）
 - **Skill Version**：v1.0.0
 - **Task Type**：HANDOFF
 - **Local Path Hint**：`kid-stock-monopoly`
@@ -11,9 +11,34 @@
 ---
 
 ## 目前狀態
-截至 2026-12-02，**30 個新素材檔（17 張 WebP 插圖 + 12 支短音效 MP3 + 1 首 38.4 秒無縫循環 BGM）已全數整合進遊戲，並通過 8 檔 39/39 自動化測試、PWA 預快取驗證（59 entries / 1689.96 KiB）與 Chromium Playwright `1024×680` 版面、音訊解碼、子路徑及離線冷啟動實測**。本輪成果已獲使用者同意提交並推送至 `origin/main`，由 GitHub Actions 自動更新 GitHub Pages，供實體 iPad Safari 進行實機簽核。
+截至 2026-12-02，**AGY 與 Codex 平行協作已無縫合流完成，全套 9 檔 42/42 自動化測試、正式建置（PWA 預快取 59 entries / 1757.40 KiB）與 Chromium Playwright `1024×680` 總驗收全數通過**：
+1. **內容倍增（AGY）**：主新聞庫擴至 **48 則（144 條盤中分支）**＋新增 **12 則獨立盤中突發插播（`BREAKING`）**，通過 Gate A 1,000 局市場模擬與 Gate B 400 局多空策略對照＋讀新聞 A/B 價值驗證。
+2. **A+B 雙層語音播報（AGY）**：`src/platform/voice.ts` 支援 `PRE_RECORDED_VOICE_IDS` 預錄 MP3 優先＋瀏覽器台灣繁中（`zh-TW`）四主播差異化音調／語速自動備援、`GameAudioEngine.setBgmDucking` 背景音樂自動壓低、獨立語音開關持久化、快報彈窗「聽主播念／停止播報」按鈕與切頁即停。
+3. **12 組新聞動態小劇場＋7 組介面微動畫（Codex 繪製、AGY 串接驗收）**：`src/core/sceneAnims.ts` 完成全部 66 則事件至 12 組場景映射，`src/ui/newsSceneArt.ts` 與 `src/ui/styles/animations.css` 完整掛載於開盤／盤中快報與主畫面，支援 `@media (prefers-reduced-motion: reduce)` 無障礙降級。
 
-### 本輪整合重點摘要
+目前全部變更已獲使用者同意提交並推送至 `origin/main`，由 GitHub Actions 自動更新 GitHub Pages，供實體 iPad 實機體驗。
+
+### 給 Codex 的接手斷點（遊戲動畫與微互動升級）
+
+1. **沿用本機工作目錄（`D:\Development\GitHub\kid-stock-monopoly`）**：
+   - 先用 `git status --short` 確認目前 48 則主新聞＋獨立盤中突發插播成果（或確認使用者是否已先請 AGY 提交）。
+   - 核心引擎與數值已全數平衡校準完成，**本輪 Codex 專注於 `src/ui/` 的視覺動態效果、過場與微互動**，絕不動 `src/core/` 規則、PRNG 消耗序或 `v4` 存檔結構。
+2. **建議實作的 7 組高體感動畫（面向國小親子＋iPad Safari 60fps）**：
+   - **① 盤中「突發插播」緊急播報入場**：針對 `[data-testid="midday-news-overlay"][data-breaking="true"]` 與 `[data-testid="news-card-midday"][data-breaking="true"]`，加上暖紅警示光條掃過、徽章彈入與輕量播報入場感（與一般開盤／盤中做出體感區隔）。
+   - **② 方案 A 主角圓章換人與電腦說話氣泡**：針對 `.seat-hero__ring`（換手時彈性放大＋金環呼吸光暈）、`.seat-hero__bubble`（電腦講俏皮話時橫向彈出展開）。
+   - **③ 公司卡漲跌跳價與買賣成交回饋**：針對 `.stock-card--rise`、`.stock-card--fall`、`.stock-card--trade` 與 `.stock-card__price` / `.stock-card__flash`（價格跳動縮放回饋、買賣浮字上飄淡入、紅漲金芒／綠跌微震）。
+   - **④ 撲滿與「可用現金」金額變化反饋**：針對 `.hud-cash-card`、`[data-testid="cash-piggy"]`、`[data-testid="hero-cash-pill"]`（現金增減時撲滿輕晃＋發股息／撲滿利息金光閃爍；低於 `$200` 柔和暖橘呼吸提示）。
+   - **⑤ 股票拆股（1 張變 2 張）慶賀橫幅**：針對 `[data-testid="stock-split-banner"]`（橫幅彈入＋卡片分身光影／微粒閃爍）。
+   - **⑥ 生活消費小卡與結算貼紙**：針對 `[data-testid="life-card-modal"]`（卡片登場彈出）與 `.summary-sticker`（快樂貼紙、預備金盾牌蓋章彈落感）。
+   - **⑦ 結算頁頒獎台入場**：針對 `.summary-card` 與 `.summary-card--winner`（依序微錯峰浮入＋冠軍卡柔和金光掃過）。
+3. **動畫實作不可逾越之 5 條邊界契約**：
+   - **只動表現層**：僅修改 `src/ui/`（CSS keyframes / 輕量 DOM class 觸發），嚴禁改動 `src/core/`、`src/platform/storage.ts` 或破壞既有 `data-testid`。
+   - **iPad 效能與零破版**：優先使用 GPU 合成屬性（`transform` / `opacity`），嚴禁在 `1024×680` 產生任何 `overflowX > 0`、`overflowY > 0`、容器裁切或按鈕小於 `48×48px`。
+   - **互動不阻塞**：單次回饋時長建議 `220ms～550ms`，不得鎖住使用者點擊或與既有 1,000／1,500 ms 電腦回合節奏衝突。
+   - **強制無障礙降級**：所有新增動畫須在 `@media (prefers-reduced-motion: reduce)` 下優雅關閉或改為純靜態呈現。
+   - **驗收門檻**：完成後須跑通 `npm run typecheck`、`npm test`（8 檔 39/39）、`npm run build`，並於 Playwright `1024×680` 驗證零捲動／零裁切與 `prefers-reduced-motion: reduce` 正常運作。
+
+### 前輪整合重點摘要（30 項素材已上線於 `37092db`／iPad 字級與方案 A 已上線於 `efebca2`）
 
 1. **17 張新插圖全數掛載（全採 `./art/*.webp` 相對路徑）**：
    - `src/ui/icons.ts` 新增 `renderMusicSvg`、`renderPiggyArt`、`renderLifeCardArt`、`renderStockSplitArt`、`renderBadgeArt`、`renderNewsCategoryArt`。
@@ -120,6 +145,10 @@
     - `src/ui/styles/tokens.css` 將繁體中文系統字型 `'PingFang TC'` / `'Hiragino Maru Gothic ProN'` 調至首位並提升全站字級階梯。
     - `src/ui/newsTerminal.ts` 與 `src/ui/styles/newsroom.css` 移除開盤多餘待播佔位框、放大新聞標題（`21.4px`）／正文（`19.4px` 深墨色）／影響公司氣象標籤（`15px` 寬鬆換行）與快報彈窗字級（標題 `24.5px`／正文 `19.4px`）。
     - `src/ui/views/MainGameView.ts` 與 `src/ui/styles/newsroom.css` 將頂部現金格改為亮暖金高對比「可用現金」錢包卡（低於 `$200` 自動轉暖橘警示），並將人物列改版為方案 A：左側當前回合主角大圓頭像（`56px`）＋直掛可用現金膠囊（電腦回合改顯示橫向俏皮話氣泡且不洩露現金），右側其餘角色縮為純圓形頭像（`42px`）＋無框名字。
+13. **主新聞庫擴充至 48 則＋12 則獨立盤中突發插播**：
+    - 新增 `src/core/eventsExtra.ts`，新增 24 則全新原創主新聞（`E25`～`E48`，含 72 條分支，合併全庫達 **48 則主新聞 × 144 條分支**，六大分類各 8 則、`BULL/NEUTRAL/BEAR` 各 16 則、四主播各 12 則）與 12 則獨立盤中突發插播（`B01`～`B12`，`kind: 'BREAKING'`）。
+    - `src/core/config.ts` 新增 `middayBreakingChance: 0.22`，`src/core/events.ts` 於盤中未觸發兩日事件鏈且非事件鏈結局日（且為新版 v4 局 `story !== null`）時不放回機率插播，尾盤收盤沿用插播受影響標的延續消化；以選填 `usedBreakingIds` 追蹤防同局重複，完整相容既有 v3/v4 存檔。
+    - `src/core/flavorCopy.ts`、`src/ui/icons.ts`、`src/ui/newsTerminal.ts`、`src/ui/views/OverlayModals.ts`、`src/ui/styles/newsroom.css` 補齊 `BREAKING` 專屬主播驚嘆句、「突發插播」紅橘徽章與 `data-breaking="true"` 動畫掛點。
 
 ## 異動檔案 (Changed Files)
 本輪 30 項素材整合新增或更新的檔案：
@@ -153,7 +182,21 @@
   - 親子試玩後，先以 3 個受約束的因果骨架驗證可讀性與防撞梗，再評估擴至 6～10 個。一般頭條的手寫 40% 與組合 60% 是待模擬校準的目標。存當日完整事件快照，配方 ID 供追溯。
 
 ## 驗證結果 (Validation)
-### iPad 字級、可用現金與方案 A 人物區改版驗證（最新）
+### AGY＋Codex 合流總驗收（48 則新聞＋12 則插播＋雙層語音＋12 組小劇場＋7 組微動畫）
+- `npm run typecheck`：**PASS（0 錯誤）**。
+- `npm test`：**9 檔 42 / 42 PASS**（新增 `tests/unit/voice-and-scenes.test.ts` 3/3 PASS，驗證 66 則全事件場景映射、12 組 SVG 渲染、四主播語音設定、預錄路徑與 `voiceMuted` 獨立持久化；Gate A/B/C 與既有單元全綠）。
+- `npm run build`：**PASS**，PWA 預快取 **59 entries（`1757.40 KiB`）**（含 `animations.css`，CSS gzip `12.99 kB`）。
+- Playwright `1024×680` 總驗收：開局頁（新增 `btn-toggle-voice` 獨立持久化）、開盤快報（動態小劇場 `160×89` SVG＋`btn-replay-voice` `125×48px`）、交易室、規則選單（新增 `btn-rules-voice`）、盤中快訊彈窗全數 `overflowX = 0`、`overflowY = 0`、`clipped = []`、`smallButtons = []`、`0 console error`、`0 page error`；`prefers-reduced-motion: reduce` 模擬下確認 `animationName = 'none'`。
+
+### 48 則主新聞＋12 則獨立盤中突發插播驗證（最新）
+- `npm run typecheck`：**PASS（0 錯誤）**。
+- `npm test`：**8 檔 39 / 39 PASS**（耗時 `14.76s`）：
+  - **Gate A（`tests/sim/sim-market.test.ts`，4/4 PASS）**：驗證 48 則主新聞六大分類各 8 則、`BULL/NEUTRAL/BEAR` 各 16 則、144 條分支、12 則獨立盤中突發插播全部零 14 個大人金融黑話、5 檔股票早盤三氣象皆 ≥ 6 次、新版 v4 插播實測觸發率落於 `[15%, 30%]` 且舊 v3 遷移局 `0%`、500 局 5 天與 1,000 局 10 天模擬全過。
+  - **Gate B（`tests/sim/sim-bots.test.ts`，4/4 PASS）**：400 局隨機多空三策略風險分層清晰、300 局連續偏空、5 天快局含續篇、偏多與第 6 天多轉空及讀新聞 A/B 價值全數通過。
+  - **故事鏈／主播／FSM／素材單元（31/31 PASS）**：四主播精準均分 48 則（各 12 則）、兩日事件鏈觸發與重載零漂移、`usedEventIds` 與模擬器 100% 同步。
+- `npm run build`：**PASS**，PWA 預快取 **59 entries（`1727.01 KiB`）**。
+
+### iPad 字級、可用現金與方案 A 人物區改版驗證（前輪）
 - `npm run typecheck`：**PASS（0 錯誤）**；`npm test`：**8 檔 39 / 39 PASS**；`npm run build`：**PASS**（PWA 預快取 **59 entries / 1692.58 KiB**）。
 - Playwright `1024×680` 全面實測：開局頁、開盤快報（標題 `24.5px`／正文 `19.4px`）、交易室正常與低現金（新聞標題 `21.4px`／正文 `19.4px`／氣象標籤 `15px`／頂部現金 `29.9px`／主角直掛現金 `20px`／3 顆對手圓頭像）、交易彈窗、規則選單、電腦回合（不洩露現金、橫向泡泡零遮擋）、生活消費小卡、收盤結算與結算頁全數 `overflowX = 0`、`overflowY = 0`、`clipped = []`、所有按鈕 `≥ 48×48px`、`0 console error`、`0 page error`。
 

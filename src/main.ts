@@ -1,6 +1,7 @@
 import './ui/styles/tokens.css';
 import './ui/styles/layout.css';
 import './ui/styles/newsroom.css';
+import './ui/styles/animations.css';
 import { AppController } from './ui/appController.ts';
 
 function bootstrap(): void {

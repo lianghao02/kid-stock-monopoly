@@ -676,6 +676,7 @@ export function simulateMarketSeries(
 
   let stocks = createInitialStocks();
   let usedEventIds: string[] = [];
+  let usedBreakingIds: string[] = [];
   let story: StoryProgress | null = options?.storiesEnabled === false ? null : { status: 'AVAILABLE' };
   const dayResults: MarketSimulationDayResult[] = [];
 
@@ -693,9 +694,12 @@ export function simulateMarketSeries(
     stocks = openRes.stocks;
     rng = openRes.rng;
 
-    const drawnMidday = drawMiddayNews(rng, drawnEvent.event, day, days, story);
+    const drawnMidday = drawMiddayNews(rng, drawnEvent.event, day, days, story, usedBreakingIds);
     rng = drawnMidday.rng;
     story = drawnMidday.story;
+    if (drawnMidday.followup.kind === 'BREAKING') {
+      usedBreakingIds.push(drawnMidday.followup.id);
+    }
 
     const middayRes = settleSessionPrices(
       stocks,

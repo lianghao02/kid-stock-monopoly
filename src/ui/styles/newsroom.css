@@ -336,6 +336,23 @@
   border-inline-start-color: #B57539;
 }
 
+.news-story-card--breaking {
+  border-inline-start-color: #C44536;
+  background: #FFF5ED;
+}
+
+.branch-badge--BREAKING {
+  background: #FCE3D8;
+  color: #962A1B;
+  border: 1.5px solid #C44536;
+}
+
+.modal-header--breaking {
+  background: #8E3529;
+  color: #FFF8E2;
+  border-bottom: 3px solid #E8A45D;
+}
+
 .news-story-card--close {
   border-inline-start-color: #526C91;
 }
@@ -1333,12 +1350,17 @@
 
 .news-story-hero__art {
   flex: 0 0 auto;
-  width: 148px;
-  height: 74px;
+  width: 162px;
+  height: 90px;
   border-radius: 10px;
   overflow: hidden;
   border: 1.5px solid var(--border-soft);
   background: #FFF9E9;
+}
+
+.news-story-hero__art .news-scene {
+  width: 100%;
+  height: 100%;
 }
 
 .game-art--news-banner {
