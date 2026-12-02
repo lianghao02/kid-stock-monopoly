@@ -4,12 +4,12 @@
   --brand-deep: #243956;
   --brand-action: #3B5375;
   --gold-soft: #FAE6B7;
-  --type-label: 13px;
-  --type-detail: 15px;
-  --type-body: 17px;
-  --type-title-sm: clamp(17px, 2.7dvh, 21px);
-  --type-title: clamp(21px, 3.35dvh, 28px);
-  --type-number: clamp(24px, 4.15dvh, 34px);
+  --type-label: 14px;
+  --type-detail: 16px;
+  --type-body: 18px;
+  --type-title-sm: clamp(19px, 3dvh, 23px);
+  --type-title: clamp(23px, 3.6dvh, 30px);
+  --type-number: clamp(26px, 4.4dvh, 36px);
   /* 報紙紙本底色 */
   --bg-canvas: #EEE7D3;
   --bg-board: #E7EDF5;
@@ -86,9 +86,9 @@
   --p4-color: #0D9488;
   --p4-soft: #CCFBF1;
 
-  /* 離線系統圓潤無襯線字型堆疊 */
-  --font-sans: ui-rounded, 'Hiragino Maru Gothic ProN', 'PingFang TC', 'Noto Sans TC',
-    'Microsoft JhengHei UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  /* 離線系統繁體中文優先無襯線字型堆疊（提升 iPadOS 中文筆畫清晰度） */
+  --font-sans: 'PingFang TC', 'Hiragino Maru Gothic ProN', 'Noto Sans TC',
+    'Microsoft JhengHei UI', ui-rounded, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 
   /* 圓角與邊框 */
   --radius-sm: 6px;

@@ -116,6 +116,10 @@
     - 掛載全部 17 張新 WebP 插圖（生活卡×6、撲滿正常/低水位×2、拆股×1、結算貼紙×2、新聞頭版×6）並完成 `1024×680` 版面微調。
     - 將 12 支短音效 MP3 與 1 首 38.4 秒 BGM 接入 `GameAudioEngine`（含合成音自動備援、獨立 BGM 靜音開關與偏好持久化、前背景自動暫停喚醒）。
     - 將 `mp3` 加入 `vite.config.ts` Workbox `globPatterns`，新增 `tests/unit/media-assets.test.ts`（3 項測試）並更新 `tests/unit/fsm-and-storage.test.ts` 偏好相容斷言。
+12. **iPad 閱讀字級放大＋高對比可用現金＋方案 A 無文字框主角圓章人物區**：
+    - `src/ui/styles/tokens.css` 將繁體中文系統字型 `'PingFang TC'` / `'Hiragino Maru Gothic ProN'` 調至首位並提升全站字級階梯。
+    - `src/ui/newsTerminal.ts` 與 `src/ui/styles/newsroom.css` 移除開盤多餘待播佔位框、放大新聞標題（`21.4px`）／正文（`19.4px` 深墨色）／影響公司氣象標籤（`15px` 寬鬆換行）與快報彈窗字級（標題 `24.5px`／正文 `19.4px`）。
+    - `src/ui/views/MainGameView.ts` 與 `src/ui/styles/newsroom.css` 將頂部現金格改為亮暖金高對比「可用現金」錢包卡（低於 `$200` 自動轉暖橘警示），並將人物列改版為方案 A：左側當前回合主角大圓頭像（`56px`）＋直掛可用現金膠囊（電腦回合改顯示橫向俏皮話氣泡且不洩露現金），右側其餘角色縮為純圓形頭像（`42px`）＋無框名字。
 
 ## 異動檔案 (Changed Files)
 本輪 30 項素材整合新增或更新的檔案：
@@ -149,7 +153,11 @@
   - 親子試玩後，先以 3 個受約束的因果骨架驗證可讀性與防撞梗，再評估擴至 6～10 個。一般頭條的手寫 40% 與組合 60% 是待模擬校準的目標。存當日完整事件快照，配方 ID 供追溯。
 
 ## 驗證結果 (Validation)
-### 30 項素材整合與音訊實測（本輪）
+### iPad 字級、可用現金與方案 A 人物區改版驗證（最新）
+- `npm run typecheck`：**PASS（0 錯誤）**；`npm test`：**8 檔 39 / 39 PASS**；`npm run build`：**PASS**（PWA 預快取 **59 entries / 1692.58 KiB**）。
+- Playwright `1024×680` 全面實測：開局頁、開盤快報（標題 `24.5px`／正文 `19.4px`）、交易室正常與低現金（新聞標題 `21.4px`／正文 `19.4px`／氣象標籤 `15px`／頂部現金 `29.9px`／主角直掛現金 `20px`／3 顆對手圓頭像）、交易彈窗、規則選單、電腦回合（不洩露現金、橫向泡泡零遮擋）、生活消費小卡、收盤結算與結算頁全數 `overflowX = 0`、`overflowY = 0`、`clipped = []`、所有按鈕 `≥ 48×48px`、`0 console error`、`0 page error`。
+
+### 30 項素材整合與音訊實測（前輪）
 - `npm run typecheck`：**PASS（0 錯誤）**。
 - `npm test`：**8 檔 39 / 39 PASS**（含新增 `tests/unit/media-assets.test.ts` 3/3 PASS，驗證全部 17 張 WebP 與 13 支 MP3 相對路徑、檔案存在、獨立開關持久化與無 AudioContext 容錯；Gate A/B/C 與既有關鍵單元全綠）。
 - `npm run build`：**PASS**，PWA 預快取 **59 entries（`1689.96 KiB`）**；實測 `dist/sw.js` 收錄 13 支 MP3 與 34 張 WebP（30 個新素材缺漏 `0` 筆），JS bundle 寫死絕對根路徑 `/art/` 或 `/audio/` 命中 `0` 筆，`dist/registerSW.js` 使用 `./sw.js` 與 `scope: './'`。

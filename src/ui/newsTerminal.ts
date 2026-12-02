@@ -66,7 +66,7 @@ function renderImpactChips(
     const def = stockDefs[id];
     const meta = getWeatherMeta(weatherMap[id]);
     return `<span class="news-impact-chip" title="${escapeHtml(def.name)}：${meta.label}">
-      ${renderWeatherSvg(weatherMap[id], 15)}
+      ${renderWeatherSvg(weatherMap[id], 18)}
       <span>${escapeHtml(def.name.slice(0, 2))}</span>
     </span>`;
   }).join('');
@@ -92,7 +92,7 @@ function renderTimelineHtml(
   const primaryCard = `<article class="news-story-card news-story-card--primary" data-testid="news-card-open">
     <div class="news-story__meta">
       <div class="news-story__left">
-        <div class="news-story__anchor" data-anchor-id="${anchorId}">${renderAvatarSvg(anchorId, 32)}</div>
+        <div class="news-story__anchor" data-anchor-id="${anchorId}">${renderAvatarSvg(anchorId, 38)}</div>
         <span
           class="category-badge"
           style="color:${catMeta.color};background:${catMeta.bg};"
@@ -113,7 +113,7 @@ function renderTimelineHtml(
     middayCard = `<article class="news-story-card news-story-card--followup" data-testid="news-card-midday">
       <div class="news-story__meta">
         <div class="news-story__left">
-          <div class="news-story__anchor" data-anchor-id="${anchorId}">${renderAvatarSvg(anchorId, 32)}</div>
+          <div class="news-story__anchor" data-anchor-id="${anchorId}">${renderAvatarSvg(anchorId, 38)}</div>
           <span class="branch-badge branch-badge--${midday.kind}" data-testid="midday-branch-badge">
             ${renderUiIcon('bolt', 15)} ${branchMeta.label}
           </span>
@@ -123,10 +123,6 @@ function renderTimelineHtml(
       <h3 class="news-story__headline">${escapeHtml(midday.headline)}</h3>
       <p class="news-story__summary">${escapeHtml(midday.summary)}</p>
       <div class="news-impacts-row">${renderImpactChips(midday.weatherByStock, stockDefs)}</div>
-    </article>`;
-  } else {
-    middayCard = `<article class="news-story-card news-story-card--pending" data-testid="news-card-midday-pending">
-      <p class="news-story__summary">大家買賣完，就播盤中快訊。</p>
     </article>`;
   }
 
@@ -154,7 +150,7 @@ function renderTimelineHtml(
     ${currentCard}
     ${midday ? relatedHeadlines.map(({ period, headline }) => `
       <div class="news-edition-note"><span>${period}</span><strong>${escapeHtml(headline)}</strong></div>`
-    ).join('') : middayCard}
+    ).join('') : ''}
   </div>`;
 }
 

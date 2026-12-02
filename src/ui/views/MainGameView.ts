@@ -198,12 +198,12 @@ export class MainGameView {
         data-testid="hud-cash-card"
         data-yellow-warning="${isYellow ? 'true' : 'false'}"
       >
-        <span class="hud-cash-card__pig" data-testid="cash-piggy" data-piggy-state="${isYellow ? 'low' : 'ok'}">${renderPiggyArt(isYellow, 36)}</span>
+        <span class="hud-cash-card__pig" data-testid="cash-piggy" data-piggy-state="${isYellow ? 'low' : 'ok'}">${renderPiggyArt(isYellow, 40)}</span>
         <div class="hud-cash-card__value">
-          <span class="hud-label">手上現金</span>
+          <span class="hud-label">可用現金</span>
           <strong class="hud-money-value tabular-nums" data-testid="hud-cash-value">$${activePlayer.cash}</strong>
         </div>
-        ${isYellow ? `<span class="hud-cash-sub hud-cash-sub--warn">${renderUiIcon('alert', 14)} 低於 $200</span>` : ''}
+        ${isYellow ? `<span class="hud-cash-sub hud-cash-sub--warn">${renderUiIcon('alert', 15)} 少於 $200</span>` : ''}
       </div>
 
       <div class="hud-card hud-card--col" data-testid="hud-assets-card">
@@ -254,29 +254,57 @@ export class MainGameView {
     const { state } = this.props;
     const { phase, activePlayerIndex, players, turnTransient } = state;
     const hasTurn = phase === 'PLAYER_TRADING' || phase === 'BOT_TRADING' || phase === 'HANDOFF_MASK';
-    const speaker = phase === 'BOT_TRADING' ? players[activePlayerIndex] : undefined;
-    const bubble = speaker && turnTransient.botFlavorLine
-      ? `<div class="table-seats__speech" style="--speaker-axis:${(activePlayerIndex + 0.5) * 100 / players.length}%;">
-        <p class="table-seats__bubble" data-testid="bot-flavor-line" data-speaker-seat="${speaker.seatIndex}">${escapeHtml(turnTransient.botFlavorLine)}</p>
-      </div>`
-      : '';
+    const heroIdx = activePlayerIndex >= 0 && activePlayerIndex < players.length ? activePlayerIndex : 0;
+    const hero = players[heroIdx];
+    if (!hero) return '';
+
+    const heroColor = SEAT_COLORS[hero.seatIndex];
+    const heroIsHuman = hero.role === 'HUMAN';
+    const heroLowCash = hero.cash < GAME_CONFIG.cashYellowThreshold;
+    const heroStatus = hasTurn
+      ? heroIsHuman ? '輪到你' : '操作中'
+      : heroIsHuman ? '本局玩家' : '電腦';
+
+    let heroDetailHtml = '';
+    if (heroIsHuman) {
+      heroDetailHtml = `<div class="seat-hero__cash${heroLowCash ? ' seat-hero__cash--warn' : ''}" data-testid="hero-cash-pill">
+        ${renderPiggyArt(heroLowCash, 22)}
+        <span class="seat-hero__cash-label">可用現金</span>
+        <strong class="seat-hero__cash-amount tabular-nums">$${hero.cash}</strong>
+        ${heroLowCash ? '<span class="seat-hero__cash-warn">低水位</span>' : ''}
+      </div>`;
+    } else if (phase === 'BOT_TRADING' && turnTransient.botFlavorLine) {
+      heroDetailHtml = `<p class="seat-hero__bubble" data-testid="bot-flavor-line" data-speaker-seat="${hero.seatIndex}">${escapeHtml(turnTransient.botFlavorLine)}</p>`;
+    } else {
+      heroDetailHtml = `<span class="seat-hero__bot-hint">正在看新聞決定買賣…</span>`;
+    }
+
+    const peersHtml = players
+      .map((player, index) => {
+        if (index === heroIdx) return '';
+        const seatColor = SEAT_COLORS[player.seatIndex];
+        return `<li class="seat-peer" style="--seat-color:${seatColor.main};--seat-paper:${seatColor.soft};" data-testid="table-seat-${player.seatIndex}">
+          <span class="seat-peer__ring">${renderAvatarSvg(player.avatarId, 34)}</span>
+          <span class="seat-peer__name">${escapeHtml(player.name)}</span>
+        </li>`;
+      })
+      .join('');
 
     return `<section class="table-seats" aria-label="遊戲桌的座位" data-testid="table-seats">
-      ${bubble}
-      <ul class="table-seats__list" style="--seat-count:${players.length};">
-        ${players.map((player, index) => {
-          const isActive = hasTurn && index === activePlayerIndex;
-          const seatColor = SEAT_COLORS[player.seatIndex];
-          const role = player.role === 'HUMAN' ? '真人' : '電腦';
-          const status = isActive
-            ? player.role === 'HUMAN' ? '輪到你' : '正在操作'
-            : role;
-          return `<li class="table-seat${isActive ? ' table-seat--active' : ''}" style="--seat-color:${seatColor.main};--seat-paper:${seatColor.soft};" data-testid="table-seat-${player.seatIndex}"${isActive ? ' aria-current="true"' : ''}>
-            <span class="table-seat__avatar">${renderAvatarSvg(player.avatarId, 37)}</span>
-            <strong class="table-seat__name">${escapeHtml(player.name)}</strong>
-            <span class="table-seat__status">${status}</span>
-          </li>`;
-        }).join('')}
+      <div class="seat-hero${hasTurn ? ' table-seat--active' : ''}" style="--seat-color:${heroColor.main};--seat-paper:${heroColor.soft};" data-testid="table-seat-${hero.seatIndex}"${hasTurn ? ' aria-current="true"' : ''}>
+        <span class="seat-hero__ring">
+          ${renderAvatarSvg(hero.avatarId, 46)}
+        </span>
+        <div class="seat-hero__body">
+          <div class="seat-hero__head">
+            <strong class="seat-hero__name">${escapeHtml(hero.name)}</strong>
+            <span class="seat-hero__badge${hasTurn ? ' seat-hero__badge--live' : ''}">${heroStatus}</span>
+          </div>
+          ${heroDetailHtml}
+        </div>
+      </div>
+      <ul class="seat-peers" aria-label="其他同桌角色">
+        ${peersHtml}
       </ul>
     </section>`;
   }
